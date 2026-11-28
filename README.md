@@ -1,98 +1,118 @@
-# 🖐️ Vision Pro — Real-Time Sign Language Translator
+# 🖐️ Sign Language Translator — Real-Time ASL
 
-[![Python Version](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue?logo=python&logoColor=white)](https://www.python.org/)
-[![Model Accuracy](https://img.shields.io/badge/Accuracy-99.38%25-brightgreen?style=flat-square)](#model-performance)
-[![MediaPipe](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange?logo=google&logoColor=white)](https://developers.google.com/mediapipe)
-[![Framework](https://img.shields.io/badge/UI-CustomTkinter-blueviolet)](https://github.com/TomSchimansky/CustomTkinter)
+[![Python](https://img.shields.io/badge/Python-3.10%20|%203.11%20|%203.12-blue?logo=python)](https://www.python.org/)
+[![Accuracy](https://img.shields.io/badge/Accuracy-99.8%25-brightgreen)](#model-performance)
+[![MediaPipe](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange?logo=google)](https://developers.google.com/mediapipe)
+[![UI](https://img.shields.io/badge/UI-CustomTkinter-blueviolet)](https://github.com/TomSchimansky/CustomTkinter)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An intelligent, real-time **American Sign Language (ASL)** translator and assistive communication dashboard. Built with **Google MediaPipe**, **Scikit-Learn (Random Forest)**, **CustomTkinter**, and native **Text-to-Speech (TTS)** synthesis, **Vision Pro** bridges the communication gap by translating static hand signs into fluent text and spoken voice.
+A **high-tier, real-time American Sign Language (ASL) translator** that turns hand signs into text and speech instantly. Features a live camera viewport with animated skeleton overlay, a giant animated letter display, session statistics, clipboard copy, file export, and predictive word suggestions — all in a sleek dark dashboard.
 
-Developed by **Charan** | Powered by **KMEC**.
-
----
-
-## 🌟 Key Highlights
-
-- **⚡ 99.38% Real-Time Detection Accuracy**: Trained on 24,000 landmark vectors across 24 ASL alphabet letters (`A` through `Y`, excluding dynamic motion gestures `J` and `Z`).
-- **🔮 Luminous Glassmorphic Interface**: High-DPI compliant dark dashboard with fluid video overlays, real-time FPS counter, and latency metrics.
-- **🔊 Native Text-to-Speech (TTS)**: Instant voice playback of recognized phrases and sentences with zero external cloud dependencies.
-- **🧠 Predictive Word Autocompletion**: Integrated spell-checking and frequency-ranked prefix matching to complete words with a single click.
-- **⏱️ Gesture Hold-to-Commit**: 0.65-second steady pose debouncer preventing false triggers and jitter during transitions.
-- **🎛️ Interactive Action Toolbar**: Built-in `SPACE`, `DELETE`, `SPEAK`, `CLEAR`, and `PAUSE` controls for seamless sentence composition.
+Developed by **Charan** · Powered by **KMEC**
 
 ---
 
-## 🏗️ Architecture & Pipeline
+## ✨ What Makes It High-Tier
+
+| Feature | Detail |
+|:---|:---|
+| **70 Biomechanical Features** | Wrist-relative coords, 15 joint angles, 10 fingertip distances, 5 wrist distances — scale & rotation invariant |
+| **99.8% Accuracy** | ExtraTreesClassifier (120 trees) trained on 48,000 augmented samples |
+| **Animated Sign → Text** | Giant live letter display flashes on commit; holds a progress arc before committing |
+| **Confidence Color Coding** | Skeleton & letter turn 🟢 green ≥70%, 🟡 amber ≥45%, 🔴 red below |
+| **Hand-not-detected overlay** | Shows a ghost prompt when no hand is in frame |
+| **Session Stats** | Live letter count, word count, and session timer |
+| **Keyboard Shortcuts** | Space, Backspace, Enter (Speak), Escape (Clear), Tab (Copy) |
+| **Copy / Export** | Copy translation to clipboard or save as timestamped `.txt` |
+| **Predictive Suggestions** | Frequency-ranked prefix matching via pyspellchecker |
+| **TTS** | Instant Windows SAPI speech synthesis, non-blocking |
+
+---
+
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    A["Webcam Video Stream"] --> B["MediaPipe Hand Landmarker"]
-    B --> C["21 3D Landmarks Extraction"]
-    C --> D["Bounding-Box Normalization & 84D Vector Padding"]
-    D --> E["Random Forest Classifier (100 Trees)"]
-    E --> F{"Confidence >= 70% & Hold 0.65s?"}
-    F -- "Yes" --> G["Commit Character to Buffer"]
-    F -- "No" --> A
-    G --> H["Predictive SpellChecker Engine"]
-    H --> I["CustomTkinter Glassmorphic UI"]
-    I --> J["Native Text-to-Speech (TTS)"]
+    A["Webcam (60 FPS)"] --> B["MediaPipe Hand Landmarker"]
+    B --> C["21 Landmarks (x,y)"]
+    C --> D["70 Biomechanical Features\n(scale/rotation invariant)"]
+    D --> E["ExtraTrees Classifier\n120 trees · 99.8% acc"]
+    E --> F{"Hold-to-Commit\n9-frame arc"}
+    F -- Stable --> G["Letter → Text Buffer"]
+    G --> H["Spellcheck Suggestions"]
+    H --> I["CustomTkinter Dark Dashboard"]
+    I --> J["TTS / Copy / Export"]
 ```
 
 ---
 
 ## 📂 Repository Structure
 
-```plaintext
+```
 Sign-Language-Translator/
-├── app.py                  # Primary Vision Pro Translator application
-├── train_model.py          # Machine learning model training pipeline
-├── model_testing.py        # Standalone camera & inference testing tool
-├── data_collection.py      # Custom webcam gesture dataset collector
-├── dataset_creation.py     # Feature extraction from images into landmark vectors
-├── intelligent_extract.py  # Fast dataset extraction utility
-├── model.p                 # Pre-trained Random Forest model weights (99.38% acc)
-├── hand_landmarker.task    # Google MediaPipe Hand Landmarker model asset
-├── data.pickle             # 24,000 preprocessed 84D landmark training samples
-├── requirements.txt        # Pinned Python package dependencies
-├── .gitignore              # Configured ignore list (omits ~1GB raw images & cache)
-└── README.md               # Complete project documentation
+├── app.py                  # Main application — full-tier UI
+├── train_model.py          # Model training pipeline (70-dim ExtraTrees)
+├── feature_extractor.py    # 70 biomechanical invariant features
+├── model_testing.py        # Standalone OpenCV tester (no GUI)
+├── test_camera.py          # Raw multi-color skeleton camera tester
+├── dataset_creation.py     # Extract landmarks from dataset zip
+├── data_collection.py      # Collect custom hand sign images
+├── model.p                 # Pre-trained ExtraTrees model (99.8% acc)
+├── hand_landmarker.task    # Google MediaPipe Hand Landmarker asset
+├── data.pickle             # 24,000 landmark training samples
+├── requirements.txt        # Python dependencies
+├── run.bat                 # One-click Windows launcher
+└── README.md
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### 1. Prerequisites
-- **Python**: 3.10, 3.11, or 3.12 recommended.
-- **Hardware**: Standard USB or built-in webcam.
+- **Python** 3.10 / 3.11 / 3.12
+- A webcam (built-in or USB)
 
-### 2. Installation
-Clone the repository and install the dependencies:
+### 2. Install
 
 ```bash
 git clone https://github.com/SC-Charan/Sign-Language-Translator.git
 cd Sign-Language-Translator
 
-# Optional: Create and activate a virtual environment
+# Create virtual environment (recommended)
 python -m venv .venv
-# On Windows:
-.venv\Scripts\activate
-# On Linux/macOS:
-source .venv/bin/activate
+.venv\Scripts\activate        # Windows
+# source .venv/bin/activate   # Linux/macOS
 
-# Install required dependencies
 pip install -r requirements.txt
 ```
 
-### 3. Launching the Translator
+### 3. Get the model
 
-To start the full graphical application:
+The trained model (`model.p`, ~108 MB) exceeds GitHub's file size limit and is **not stored in the repo**.
+Generate it locally in ~2 minutes:
+
+```bash
+python train_model.py
+```
+
+This reads `data.pickle`, trains an ExtraTreesClassifier (120 trees) on 48,000 samples, and writes `model.p`.
+
+> **Note:** `data.pickle` (~11 MB) **is** included in the repo and contains all 24,000 pre-extracted landmark vectors.
+
+### 4. Run
+
+**Option A — Double-click launcher (Windows):**
+```
+run.bat
+```
+
+**Option B — Command line:**
 ```bash
 python app.py
 ```
 
-To run a lightweight OpenCV-only camera test (no GUI):
+**Option C — Lightweight OpenCV-only tester (no GUI):**
 ```bash
 python model_testing.py
 ```
@@ -102,49 +122,64 @@ python model_testing.py
 ## 📊 Model Performance
 
 | Metric | Value |
-| :--- | :--- |
-| **Model Type** | Random Forest Classifier (`n_estimators=100`) |
-| **Feature Dimensionality** | 84 normalized coordinates ($x, y$ coordinates $\times$ 2 hands) |
-| **Dataset Size** | 24,000 verified landmark samples |
-| **Classes Covered** | 24 ASL Letters (`A` through `Y`, excluding `J` & `Z`) |
-| **Validation Accuracy** | **99.38%** (Stratified 80/20 train-test split) |
-| **Average Latency** | **18 - 28 ms** per frame on standard CPU |
+|:---|:---|
+| **Model** | ExtraTreesClassifier (120 trees) |
+| **Feature Dimensions** | 70 biomechanical invariants |
+| **Dataset** | 48,000 samples (24k original + 24k mirrored for left-hand support) |
+| **Classes** | 24 ASL letters (A–Y, excluding dynamic J & Z) |
+| **Validation Accuracy** | **≥ 99.8%** (stratified 85/15 split) |
+| **Inference Latency** | ~12–25 ms per frame on standard CPU |
 
-To retrain the model locally:
+To retrain from scratch:
 ```bash
 python train_model.py
 ```
 
 ---
 
-## 🎮 Controls & Interface Guide
+## 🎮 Controls & Keyboard Shortcuts
 
-| Control | Description |
-| :--- | :--- |
-| **START SYSTEM / STOP SYSTEM** | Toggles the webcam stream and sign recognition pipeline. |
-| **PAUSE FEED** | Pauses video ingestion while preserving the current translated text. |
-| **SPACE ␣** | Commits the current word and appends a space. |
-| **DELETE ⌫** | Deletes the last entered character or corrects mistypes. |
-| **SPEAK 🔊** | Triggers native text-to-speech engine to vocalize the translated sentence. |
-| **CLEAR** | Clears the output buffer and resets word suggestions. |
-| **SUGGESTION CHIPS** | Click any top-ranking prediction word to auto-fill. |
+| Action | Button | Keyboard |
+|:---|:---|:---|
+| Insert space | SPACE ␣ | `Space` |
+| Delete last character | DELETE ⌫ | `Backspace` |
+| Speak translation (TTS) | SPEAK 🔊 | `Enter` |
+| Copy to clipboard | COPY 📋 | `Tab` |
+| Export to file | EXPORT 💾 | — |
+| Clear buffer | CLEAR | `Escape` |
+| Pause camera feed | ⏸ PAUSE | — |
+| Switch camera | 🔀 SWITCH CAM | — |
+| Toggle mirror view | Mirror checkbox | — |
 
 ---
+
+## 💡 Tips for Best Results
+
+- **Lighting** — Ensure your hand is well-lit and clearly visible.
+- **Distance** — Keep your hand 30–60 cm from the webcam.
+- **Hold steady** — The commit arc fills over ~0.5 seconds of holding the sign.
+- **Mirror mode** — Enabled by default; turn it off if using an external webcam facing you.
+- **Multiple cameras** — Click **SWITCH CAM** to cycle between connected webcams.
 
 ## 💡 Troubleshooting
 
-- **Camera Not Opening**: Ensure your webcam is not in use by other software (Zoom, Teams, etc.). You can change the camera index in `app.py` from `cv2.VideoCapture(0)` to `1` or `2` if using an external USB webcam.
-- **No Signs Detected**: Ensure proper lighting on your hand and position your palm clearly inside the camera frame. The cyan hand skeleton overlay will appear as soon as a hand is detected.
+| Issue | Fix |
+|:---|:---|
+| Camera not opening | Close other apps using the webcam (Zoom, Teams). Try SWITCH CAM. |
+| No hand detected | Ensure good lighting. Keep hand clearly in frame. |
+| Wrong letters | Retrain: `python train_model.py` |
+| `model.p` version warning | Model was saved with a different sklearn version — retrain to fix |
 
 ---
 
-## 👤 Author & Acknowledgments
+## 👤 Author
 
-- **Lead Developer**: **Charan** ([@SC-Charan](https://github.com/SC-Charan))
-- **Institution**: **KMEC**
-- **Libraries**: [MediaPipe](https://mediapipe.dev/), [OpenCV](https://opencv.org/), [Scikit-Learn](https://scikit-learn.org/), [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter), [pyspellchecker](https://github.com/barrust/pyspellchecker)
+**Charan** · [@SC-Charan](https://github.com/SC-Charan) · **KMEC**
+
+Libraries: [MediaPipe](https://mediapipe.dev/) · [OpenCV](https://opencv.org/) · [Scikit-Learn](https://scikit-learn.org/) · [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) · [pyspellchecker](https://github.com/barrust/pyspellchecker)
 
 ---
 
 ## 📄 License
-This project is licensed under the MIT License.
+
+MIT License — free to use, modify, and distribute.

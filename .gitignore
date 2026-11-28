@@ -21,11 +21,13 @@ Thumbs.db
 *.log
 error.log
 
-# Raw datasets (Exceeds GitHub 100MB file limit)
+# Large binary files (exceed GitHub 100MB limit — retrain locally)
 asl_dataset.zip
 asl_custom_train/
 asl_extracted/
 data/
+model.p
+data.pickle
 
 # Temporary artifacts
 temp/
