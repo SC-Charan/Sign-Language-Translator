@@ -50,8 +50,9 @@ class AppConfig:
     MODEL_PATH = os.path.join(BASE_DIR, 'model.p')
     TASK_PATH = os.path.join(BASE_DIR, 'hand_landmarker.task')
 
-    REQUIRED_STABLE_FRAMES = 10  # ~0.33s hold time for snappy, responsive commits
-    CONFIDENCE_THRESHOLD = 0.55
+    # Debounce parameters: 8 stable frames (~0.25s) for immediate, snappy commits
+    REQUIRED_STABLE_FRAMES = 8
+    CONFIDENCE_THRESHOLD = 0.18  # Optimal threshold for 24-class Random Forest
     BUFFER_WINDOW_SIZE = 7
     MAX_FEATURES = 84
 
@@ -78,7 +79,7 @@ class TextToSpeech:
 
 
 class SignEngine:
-    """Scale-Invariant, Left/Right Hand Adaptive Gesture Engine"""
+    """Aspect-Invariant, Full-Frame Scale-Normalized Gesture Engine"""
     def __init__(self):
         self.model = self._load_model()
         self.detector = self._init_detector()
@@ -109,23 +110,13 @@ class SignEngine:
             return None
 
     def run_inference(self, frame: np.ndarray) -> Tuple[Optional[str], float, Optional[list], float, Optional[Tuple[int, int, int, int]]]:
-        """
-        Runs inference with square center-crop and unit scale normalization.
-        Returns: (predicted_char, confidence, raw_landmarks, latency_ms, hand_bbox)
-        """
+        """Runs full-frame hand detection with true pixel-scale normalization"""
         t0 = time.perf_counter()
         if not self.detector or not self.model:
             return None, 0.0, None, 0.0, None
 
         h, w = frame.shape[:2]
-        
-        # Crop center square for MediaPipe to prevent non-square geometric distortion
-        side = min(h, w)
-        y0 = (h - side) // 2
-        x0 = (w - side) // 2
-        sq_crop = frame[y0:y0 + side, x0:x0 + side]
-
-        rgb = cv2.cvtColor(sq_crop, cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_img = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
         res = self.detector.detect(mp_img)
         inference_time_ms = (time.perf_counter() - t0) * 1000.0
@@ -135,38 +126,37 @@ class SignEngine:
 
         primary_hand = res.hand_landmarks[0]
 
-        # Unit scale normalization (100% distance & hand-size invariant)
+        # Extract landmarks and normalize by pixel aspect ratio (eliminates widescreen distortion)
         xs = [l.x for l in primary_hand]
         ys = [l.y for l in primary_hand]
         min_x, min_y = min(xs), min(ys)
-        rel_x = [l.x - min_x for l in primary_hand]
-        rel_y = [l.y - min_y for l in primary_hand]
-        scale = max(max(rel_x), max(rel_y)) or 1.0
+        px_x = [(l.x - min_x) * w for l in primary_hand]
+        px_y = [(l.y - min_y) * h for l in primary_hand]
+        scale = max(max(px_x), max(px_y)) or 1.0
 
         vec = []
         for i in range(21):
-            vec.extend([rel_x[i] / scale, rel_y[i] / scale])
+            vec.extend([px_x[i] / scale, px_y[i] / scale])
         vec += [0.0] * 42
         vec = np.array(vec[:84], dtype=np.float32).reshape(1, -1)
 
-        # Compute full-frame pixel coordinates of hand bounding box
-        bx1 = int(x0 + min_x * side) - 15
-        by1 = int(y0 + min_y * side) - 15
-        bx2 = int(x0 + (min_x + max(rel_x)) * side) + 15
-        by2 = int(y0 + (min_y + max(rel_y)) * side) + 15
-        bbox = (max(0, bx1), max(0, by1), min(w, bx2), min(h, by2))
+        # Full-frame pixel bounding box
+        bx1 = max(0, int(min_x * w) - 15)
+        by1 = max(0, int(min_y * h) - 15)
+        bx2 = min(w, int(max(xs) * w) + 15)
+        by2 = min(h, int(max(ys) * h) + 15)
+        bbox = (bx1, by1, bx2, by2)
 
         try:
             proba = self.model.predict_proba(vec)[0]
             pred = self.model.predict(vec)[0]
             conf = float(np.max(proba))
-            return str(pred), conf, res.hand_landmarks, inference_time_ms, (bbox, x0, y0, side)
+            return str(pred), conf, res.hand_landmarks, inference_time_ms, bbox
         except Exception:
-            return None, 0.0, res.hand_landmarks, inference_time_ms, None
+            return None, 0.0, res.hand_landmarks, inference_time_ms, bbox
 
-    def draw_skeleton(self, frame: np.ndarray, multi_landmarks: list, offset_info: tuple):
-        """Draws aesthetic luminous skeleton and HUD card directly over the hand"""
-        bbox, x0, y0, side = offset_info
+    def draw_skeleton(self, frame: np.ndarray, multi_landmarks: list):
+        h, w, _ = frame.shape
         connections = [
             (0, 1), (1, 2), (2, 3), (3, 4),        # Thumb
             (0, 5), (5, 6), (6, 7), (7, 8),        # Index
@@ -179,12 +169,12 @@ class SignEngine:
         for hand in multi_landmarks:
             for s, e in connections:
                 p1, p2 = hand[s], hand[e]
-                pt1 = (int(x0 + p1.x * side), int(y0 + p1.y * side))
-                pt2 = (int(x0 + p2.x * side), int(y0 + p2.y * side))
+                pt1 = (int(p1.x * w), int(p1.y * h))
+                pt2 = (int(p2.x * w), int(p2.y * h))
                 cv2.line(frame, pt1, pt2, (255, 212, 0), 2, cv2.LINE_AA)
 
             for l in hand:
-                cx, cy = int(x0 + l.x * side), int(y0 + l.y * side)
+                cx, cy = int(l.x * w), int(l.y * h)
                 cv2.circle(frame, (cx, cy), 5, (0, 212, 255), -1, cv2.LINE_AA)
                 cv2.circle(frame, (cx, cy), 2, (255, 255, 255), -1, cv2.LINE_AA)
 
@@ -239,7 +229,7 @@ class ModernSignUI(ctk.CTk):
         self.sidebar.pack_propagate(False)
 
         brand = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        brand.pack(fill="x", padx=20, pady=(35, 25))
+        brand.pack(fill="x", padx=20, pady=(35, 20))
 
         ctk.CTkLabel(
             brand, text="VISION",
@@ -276,7 +266,7 @@ class ModernSignUI(ctk.CTk):
             self.sidebar, fg_color=AppConfig.BG_CARD, corner_radius=14,
             border_width=1, border_color=AppConfig.BG_CARD_BORDER
         )
-        self.status_card.pack(fill="x", padx=16, pady=20)
+        self.status_card.pack(fill="x", padx=16, pady=15)
 
         ctk.CTkLabel(
             self.status_card, text="SYSTEM STATUS",
@@ -289,9 +279,27 @@ class ModernSignUI(ctk.CTk):
         )
         self.status_label.pack(anchor="w", padx=14, pady=(0, 10))
 
+        # ASL Quick Guide Card
+        asl_card = ctk.CTkFrame(
+            self.sidebar, fg_color=AppConfig.BG_CARD, corner_radius=14,
+            border_width=1, border_color=AppConfig.BG_CARD_BORDER
+        )
+        asl_card.pack(fill="x", padx=16, pady=10)
+
+        ctk.CTkLabel(
+            asl_card, text="QUICK SIGNS TO TRY",
+            font=("Inter", 10, "bold"), text_color=AppConfig.ACCENT
+        ).pack(anchor="w", padx=14, pady=(8, 4))
+
+        quick_text = "• A: Closed fist, thumb alongside\n• B: 4 fingers up, thumb in\n• C: Curved cup hand\n• D: Index finger up, rest in\n• L: 'L' shape (thumb & index)\n• V: Peace sign (index & middle)"
+        ctk.CTkLabel(
+            asl_card, text=quick_text, justify="left",
+            font=("Inter", 11), text_color=AppConfig.TEXT_MUTED
+        ).pack(anchor="w", padx=14, pady=(0, 10))
+
         # Footer Credits
         credit_box = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        credit_box.pack(side="bottom", pady=25, fill="x", padx=20)
+        credit_box.pack(side="bottom", pady=20, fill="x", padx=20)
         ctk.CTkLabel(
             credit_box, text="DEVELOPED BY CHARAN",
             font=("Inter", 11, "bold"), text_color=AppConfig.TEXT_PRIMARY
@@ -303,7 +311,7 @@ class ModernSignUI(ctk.CTk):
 
     def _nav_btn(self, text: str, cmd):
         return ctk.CTkButton(
-            self.sidebar, text=text, font=("Inter", 12, "bold"), height=46,
+            self.sidebar, text=text, font=("Inter", 12, "bold"), height=44,
             fg_color="transparent", hover_color=AppConfig.BG_CARD, anchor="w",
             command=cmd, text_color=AppConfig.TEXT_PRIMARY, corner_radius=10
         )
@@ -506,9 +514,10 @@ class ModernSignUI(ctk.CTk):
         if self.running:
             return
 
-        self.cap = cv2.VideoCapture(self.camera_index)
+        # Try DirectShow first, then standard fallback
+        self.cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
         if not self.cap.isOpened():
-            self.cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
+            self.cap = cv2.VideoCapture(self.camera_index)
 
         if not self.cap.isOpened():
             self.status_label.configure(text="● CAMERA ERROR", text_color=AppConfig.ACCENT_RED)
@@ -541,22 +550,24 @@ class ModernSignUI(ctk.CTk):
 
             try:
                 ret, frame = self.cap.read()
-                if not ret:
+                if not ret or frame is None:
                     time.sleep(0.01)
                     continue
 
-                char, conf, multi_landmarks, lat_ms, offset_info = self.engine.run_inference(frame)
+                char, conf, multi_landmarks, lat_ms, bbox = self.engine.run_inference(frame)
 
                 # Draw skeleton and HUD
-                if multi_landmarks and offset_info:
-                    self.engine.draw_skeleton(frame, multi_landmarks, offset_info)
-                    bbox, _, _, _ = offset_info
-                    bx1, by1, bx2, by2 = bbox
-                    cv2.rectangle(frame, (bx1, by1), (bx2, by2), (0, 212, 255), 2)
-                    if char:
-                        tag = f"{char} ({int(conf * 100)}%)"
-                        cv2.putText(frame, tag, (bx1, max(25, by1 - 10)),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 255, 0), 2, cv2.LINE_AA)
+                if multi_landmarks:
+                    self.engine.draw_skeleton(frame, multi_landmarks)
+                    if bbox:
+                        bx1, by1, bx2, by2 = bbox
+                        cv2.rectangle(frame, (bx1, by1), (bx2, by2), (0, 212, 255), 2)
+                        if char and conf >= AppConfig.CONFIDENCE_THRESHOLD:
+                            tag = f"{char} ({int(conf * 100)}%)"
+                            (tw, th), _ = cv2.getTextSize(tag, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
+                            cv2.rectangle(frame, (bx1, max(0, by1 - 30)), (bx1 + tw + 10, by1), (0, 212, 255), -1)
+                            cv2.putText(frame, tag, (bx1 + 5, max(20, by1 - 8)),
+                                        cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 2, cv2.LINE_AA)
 
                 display_frame = cv2.flip(frame, 1) if self.mirror_view else frame
 
@@ -597,7 +608,7 @@ class ModernSignUI(ctk.CTk):
             counts = Counter([c for c in self.pred_history if c is not None])
             if counts:
                 dominant_char, dominant_count = counts.most_common(1)[0]
-                if dominant_count >= 4:
+                if dominant_count >= 3:
                     self.current_stable_char = dominant_char
                     self.char_lbl.configure(text=dominant_char)
 
