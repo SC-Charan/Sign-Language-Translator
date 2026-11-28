@@ -1,7 +1,7 @@
 """
-Vision Pro — Next-Gen Real-Time Sign Language Translator
-Engineered with scale-invariant feature extraction, left/right hand support,
-HUD bounding boxes, and instant multi-camera switching.
+Vision Pro — High-Tier Real-Time Sign Language Translator
+Engineered with 70 Biomechanical Invariants, Top-3 Probability Spectrum,
+Haptic Audio Chime, and Real-Time Multi-Camera Switching.
 Developed by Charan | Powered by KMEC
 """
 
@@ -13,6 +13,7 @@ import pickle
 import logging
 import threading
 import subprocess
+import winsound
 import tkinter as tk
 from collections import deque, Counter
 from typing import Optional, Tuple, List
@@ -27,6 +28,7 @@ import mediapipe as mp
 from PIL import Image, ImageTk
 import customtkinter as ctk
 from spellchecker import SpellChecker
+from feature_extractor import extract_biomechanical_features
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -35,10 +37,10 @@ ctk.set_default_color_theme("blue")
 
 
 class AppConfig:
-    BG_MAIN = "#06080e"
-    BG_SURFACE = "#0d111a"
-    BG_CARD = "#131926"
-    BG_CARD_BORDER = "#1f293d"
+    BG_MAIN = "#05070d"
+    BG_SURFACE = "#0c101a"
+    BG_CARD = "#121724"
+    BG_CARD_BORDER = "#1c2438"
     ACCENT = "#00d4ff"
     ACCENT_HOVER = "#00b4d8"
     ACCENT_GREEN = "#10b981"
@@ -50,11 +52,21 @@ class AppConfig:
     MODEL_PATH = os.path.join(BASE_DIR, 'model.p')
     TASK_PATH = os.path.join(BASE_DIR, 'hand_landmarker.task')
 
-    # Debounce parameters: 8 stable frames (~0.25s) for immediate, snappy commits
-    REQUIRED_STABLE_FRAMES = 8
-    CONFIDENCE_THRESHOLD = 0.18  # Optimal threshold for 24-class Random Forest
+    # Debounce parameters: 7 frames (~0.22s) for instant response
+    REQUIRED_STABLE_FRAMES = 7
     BUFFER_WINDOW_SIZE = 7
-    MAX_FEATURES = 84
+
+
+class AudioFeedback:
+    """Non-blocking haptic audio chime for tactile confirmation"""
+    @staticmethod
+    def play_commit_chime():
+        def _beep():
+            try:
+                winsound.Beep(1400, 65)
+            except Exception:
+                pass
+        threading.Thread(target=_beep, daemon=True).start()
 
 
 class TextToSpeech:
@@ -79,7 +91,7 @@ class TextToSpeech:
 
 
 class SignEngine:
-    """Aspect-Invariant, Full-Frame Scale-Normalized Gesture Engine"""
+    """High-Tier Biomechanical 70-Feature Pose Classifier Engine"""
     def __init__(self):
         self.model = self._load_model()
         self.detector = self._init_detector()
@@ -109,11 +121,14 @@ class SignEngine:
         except Exception:
             return None
 
-    def run_inference(self, frame: np.ndarray) -> Tuple[Optional[str], float, Optional[list], float, Optional[Tuple[int, int, int, int]]]:
-        """Runs full-frame hand detection with true pixel-scale normalization"""
+    def run_inference(self, frame: np.ndarray) -> Tuple[Optional[str], float, list, Optional[list], float, Optional[Tuple[int, int, int, int]]]:
+        """
+        Runs 70-feature biomechanical extraction.
+        Returns: (top_char, top_conf, top3_list, raw_landmarks, latency_ms, bbox)
+        """
         t0 = time.perf_counter()
         if not self.detector or not self.model:
-            return None, 0.0, None, 0.0, None
+            return None, 0.0, [], None, 0.0, None
 
         h, w = frame.shape[:2]
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -122,38 +137,36 @@ class SignEngine:
         inference_time_ms = (time.perf_counter() - t0) * 1000.0
 
         if not res.hand_landmarks:
-            return None, 0.0, None, inference_time_ms, None
+            return None, 0.0, [], None, inference_time_ms, None
 
         primary_hand = res.hand_landmarks[0]
-
-        # Extract landmarks and normalize by pixel aspect ratio (eliminates widescreen distortion)
-        xs = [l.x for l in primary_hand]
-        ys = [l.y for l in primary_hand]
-        min_x, min_y = min(xs), min(ys)
-        px_x = [(l.x - min_x) * w for l in primary_hand]
-        px_y = [(l.y - min_y) * h for l in primary_hand]
-        scale = max(max(px_x), max(px_y)) or 1.0
-
-        vec = []
-        for i in range(21):
-            vec.extend([px_x[i] / scale, px_y[i] / scale])
-        vec += [0.0] * 42
-        vec = np.array(vec[:84], dtype=np.float32).reshape(1, -1)
+        features = extract_biomechanical_features(primary_hand, frame_w=w, frame_h=h, mirror=False)
 
         # Full-frame pixel bounding box
-        bx1 = max(0, int(min_x * w) - 15)
-        by1 = max(0, int(min_y * h) - 15)
-        bx2 = min(w, int(max(xs) * w) + 15)
-        by2 = min(h, int(max(ys) * h) + 15)
+        xs = [int(l.x * w) for l in primary_hand]
+        ys = [int(l.y * h) for l in primary_hand]
+        bx1 = max(0, min(xs) - 20)
+        by1 = max(0, min(ys) - 20)
+        bx2 = min(w, max(xs) + 20)
+        by2 = min(h, max(ys) + 20)
         bbox = (bx1, by1, bx2, by2)
 
         try:
-            proba = self.model.predict_proba(vec)[0]
-            pred = self.model.predict(vec)[0]
-            conf = float(np.max(proba))
-            return str(pred), conf, res.hand_landmarks, inference_time_ms, bbox
+            proba = self.model.predict_proba(features)[0]
+            classes = self.model.classes_
+            sorted_indices = np.argsort(proba)[::-1]
+
+            top1_char = str(classes[sorted_indices[0]])
+            top1_conf = float(proba[sorted_indices[0]])
+
+            top3 = [
+                (str(classes[sorted_indices[0]]), float(proba[sorted_indices[0]])),
+                (str(classes[sorted_indices[1]]), float(proba[sorted_indices[1]])),
+                (str(classes[sorted_indices[2]]), float(proba[sorted_indices[2]]))
+            ]
+            return top1_char, top1_conf, top3, res.hand_landmarks, inference_time_ms, bbox
         except Exception:
-            return None, 0.0, res.hand_landmarks, inference_time_ms, bbox
+            return None, 0.0, [], res.hand_landmarks, inference_time_ms, bbox
 
     def draw_skeleton(self, frame: np.ndarray, multi_landmarks: list):
         h, w, _ = frame.shape
@@ -180,12 +193,12 @@ class SignEngine:
 
 
 class ModernSignUI(ctk.CTk):
-    """High-Performance Real-Time Sign Language Translator GUI"""
+    """High-Performance Real-Time Sign Language Translator Dashboard"""
     def __init__(self):
         super().__init__()
-        self.title("Vision Pro — Sign Language Translator")
-        self.geometry("1420x890")
-        self.minsize(1100, 750)
+        self.title("Vision Pro — High-Tier Sign Language Translator")
+        self.geometry("1440x900")
+        self.minsize(1150, 780)
         self.configure(fg_color=AppConfig.BG_MAIN)
 
         self.engine = SignEngine()
@@ -197,6 +210,7 @@ class ModernSignUI(ctk.CTk):
         self.running = False
         self.paused = False
         self.mirror_view = True
+        self.show_guide = False
         self.frame_queue = queue.Queue(maxsize=1)
         self.video_thread: Optional[threading.Thread] = None
 
@@ -222,36 +236,39 @@ class ModernSignUI(ctk.CTk):
 
     def _build_sidebar(self):
         self.sidebar = ctk.CTkFrame(
-            self, width=270, corner_radius=0,
+            self, width=280, corner_radius=0,
             fg_color=AppConfig.BG_SURFACE, border_width=1, border_color=AppConfig.BG_CARD_BORDER
         )
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
 
         brand = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        brand.pack(fill="x", padx=20, pady=(35, 20))
+        brand.pack(fill="x", padx=20, pady=(35, 18))
 
         ctk.CTkLabel(
-            brand, text="VISION",
-            font=ctk.CTkFont(family="Inter", size=38, weight="bold"),
+            brand, text="VISION PRO",
+            font=ctk.CTkFont(family="Inter", size=36, weight="bold"),
             text_color=AppConfig.ACCENT
         ).pack(anchor="w")
 
         ctk.CTkLabel(
-            brand, text="SIGN LANGUAGE TRANSLATOR",
+            brand, text="BIOMECHANICAL TRANSLATOR",
             font=ctk.CTkFont(family="Inter", size=10, weight="bold"),
             text_color=AppConfig.TEXT_MUTED
         ).pack(anchor="w", pady=(2, 0))
 
-        # Action Buttons
+        # Nav Buttons
         self.btn_camera = self._nav_btn("SWITCH CAMERA 📷", self._switch_camera)
-        self.btn_camera.pack(padx=16, pady=5, fill="x")
+        self.btn_camera.pack(padx=16, pady=4, fill="x")
 
         self.btn_speak = self._nav_btn("SPEAK TEXT 🔊", self._speak_current_text)
-        self.btn_speak.pack(padx=16, pady=5, fill="x")
+        self.btn_speak.pack(padx=16, pady=4, fill="x")
 
         self.btn_clear = self._nav_btn("CLEAR BUFFER", self._reset_buffer)
-        self.btn_clear.pack(padx=16, pady=5, fill="x")
+        self.btn_clear.pack(padx=16, pady=4, fill="x")
+
+        self.btn_guide = self._nav_btn("ASL GUIDE 📖", self._toggle_asl_guide)
+        self.btn_guide.pack(padx=16, pady=4, fill="x")
 
         self.mirror_check = ctk.CTkCheckBox(
             self.sidebar, text="Mirror Video View",
@@ -259,47 +276,56 @@ class ModernSignUI(ctk.CTk):
             command=self._toggle_mirror
         )
         self.mirror_check.select()
-        self.mirror_check.pack(padx=20, pady=(15, 10), anchor="w")
+        self.mirror_check.pack(padx=20, pady=(12, 8), anchor="w")
 
         # Status Badge
         self.status_card = ctk.CTkFrame(
             self.sidebar, fg_color=AppConfig.BG_CARD, corner_radius=14,
             border_width=1, border_color=AppConfig.BG_CARD_BORDER
         )
-        self.status_card.pack(fill="x", padx=16, pady=15)
+        self.status_card.pack(fill="x", padx=16, pady=12)
 
         ctk.CTkLabel(
-            self.status_card, text="SYSTEM STATUS",
+            self.status_card, text="AI ENGINE STATUS",
             font=("Inter", 10, "bold"), text_color=AppConfig.TEXT_MUTED
         ).pack(anchor="w", padx=14, pady=(10, 2))
 
         self.status_label = ctk.CTkLabel(
-            self.status_card, text="● TRANSLATING",
-            font=("Inter", 12, "bold"), text_color=AppConfig.ACCENT_GREEN
+            self.status_card, text="● 70-DIM BIOMECHANICAL",
+            font=("Inter", 11, "bold"), text_color=AppConfig.ACCENT_GREEN
         )
         self.status_label.pack(anchor="w", padx=14, pady=(0, 10))
 
-        # ASL Quick Guide Card
-        asl_card = ctk.CTkFrame(
+        # ASL Quick Signs Reference Panel
+        self.asl_panel = ctk.CTkFrame(
             self.sidebar, fg_color=AppConfig.BG_CARD, corner_radius=14,
             border_width=1, border_color=AppConfig.BG_CARD_BORDER
         )
-        asl_card.pack(fill="x", padx=16, pady=10)
+        self.asl_panel.pack(fill="both", expand=True, padx=16, pady=(0, 15))
 
         ctk.CTkLabel(
-            asl_card, text="QUICK SIGNS TO TRY",
+            self.asl_panel, text="POPULAR ASL SIGNS",
             font=("Inter", 10, "bold"), text_color=AppConfig.ACCENT
-        ).pack(anchor="w", padx=14, pady=(8, 4))
+        ).pack(anchor="w", padx=14, pady=(10, 4))
 
-        quick_text = "• A: Closed fist, thumb alongside\n• B: 4 fingers up, thumb in\n• C: Curved cup hand\n• D: Index finger up, rest in\n• L: 'L' shape (thumb & index)\n• V: Peace sign (index & middle)"
+        quick_text = (
+            "• A: Fist, thumb straight up side\n"
+            "• B: 4 fingers upright, thumb in\n"
+            "• C: Cupped 'C' curve hand\n"
+            "• D: Index up, others touch thumb\n"
+            "• I: Pinky finger upright only\n"
+            "• L: 'L' shape (index & thumb)\n"
+            "• V: Peace sign (index & middle)\n"
+            "• Y: 'Hang loose' (thumb & pinky)"
+        )
         ctk.CTkLabel(
-            asl_card, text=quick_text, justify="left",
+            self.asl_panel, text=quick_text, justify="left",
             font=("Inter", 11), text_color=AppConfig.TEXT_MUTED
         ).pack(anchor="w", padx=14, pady=(0, 10))
 
-        # Footer Credits
+        # Footer
         credit_box = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        credit_box.pack(side="bottom", pady=20, fill="x", padx=20)
+        credit_box.pack(side="bottom", pady=15, fill="x", padx=20)
         ctk.CTkLabel(
             credit_box, text="DEVELOPED BY CHARAN",
             font=("Inter", 11, "bold"), text_color=AppConfig.TEXT_PRIMARY
@@ -311,18 +337,18 @@ class ModernSignUI(ctk.CTk):
 
     def _nav_btn(self, text: str, cmd):
         return ctk.CTkButton(
-            self.sidebar, text=text, font=("Inter", 12, "bold"), height=44,
+            self.sidebar, text=text, font=("Inter", 12, "bold"), height=42,
             fg_color="transparent", hover_color=AppConfig.BG_CARD, anchor="w",
             command=cmd, text_color=AppConfig.TEXT_PRIMARY, corner_radius=10
         )
 
     def _build_main_view(self):
         self.main_container = ctk.CTkFrame(self, fg_color="transparent")
-        self.main_container.pack(side="right", fill="both", expand=True, padx=25, pady=25)
+        self.main_container.pack(side="right", fill="both", expand=True, padx=22, pady=22)
 
-        # Left Column: Canvas Viewport
+        # Left Column: Viewport & Live Stream
         self.left_panel = ctk.CTkFrame(self.main_container, fg_color="transparent")
-        self.left_panel.pack(side="left", fill="both", expand=True, padx=(0, 20))
+        self.left_panel.pack(side="left", fill="both", expand=True, padx=(0, 18))
 
         self.cam_card = ctk.CTkFrame(
             self.left_panel, fg_color="#000000", corner_radius=18,
@@ -336,7 +362,7 @@ class ModernSignUI(ctk.CTk):
         self.video_canvas.pack(fill="both", expand=True, padx=4, pady=4)
 
         # Metrics Bar
-        self.metrics_bar = ctk.CTkFrame(self.left_panel, fg_color="transparent", height=38)
+        self.metrics_bar = ctk.CTkFrame(self.left_panel, fg_color="transparent", height=36)
         self.metrics_bar.pack(fill="x", pady=(10, 0))
 
         self.fps_lbl = ctk.CTkLabel(
@@ -355,23 +381,23 @@ class ModernSignUI(ctk.CTk):
         self.cam_lbl.pack(side="left", padx=8)
 
         self.pause_btn = ctk.CTkButton(
-            self.metrics_bar, text="PAUSE FEED", width=110, height=30, corner_radius=15,
+            self.metrics_bar, text="PAUSE FEED", width=105, height=30, corner_radius=15,
             fg_color=AppConfig.BG_CARD, hover_color=AppConfig.BG_CARD_BORDER,
             font=("Inter", 11, "bold"), text_color=AppConfig.TEXT_PRIMARY, command=self._toggle_pause
         )
         self.pause_btn.pack(side="right", padx=8)
 
-        # Right Column: Detection, Suggestions, and Output Buffer
-        self.right_panel = ctk.CTkFrame(self.main_container, fg_color="transparent", width=440)
+        # Right Column: Detection, Probability Spectrum, and Output Buffer
+        self.right_panel = ctk.CTkFrame(self.main_container, fg_color="transparent", width=460)
         self.right_panel.pack(side="right", fill="both")
         self.right_panel.pack_propagate(False)
 
-        # Card 1: Active Gesture
+        # Card 1: Active Gesture & Top-3 Spectrum
         self.pred_card = ctk.CTkFrame(
             self.right_panel, fg_color=AppConfig.BG_CARD, corner_radius=18,
             border_width=1, border_color=AppConfig.BG_CARD_BORDER
         )
-        self.pred_card.pack(fill="x", pady=(0, 16))
+        self.pred_card.pack(fill="x", pady=(0, 14))
 
         top_pred_strip = ctk.CTkFrame(self.pred_card, fg_color="transparent")
         top_pred_strip.pack(fill="x", padx=20, pady=(16, 0))
@@ -386,15 +412,36 @@ class ModernSignUI(ctk.CTk):
         self.conf_badge.pack(side="right")
 
         self.char_lbl = ctk.CTkLabel(
-            self.pred_card, text="-", font=("Inter", 110, "bold"), text_color=AppConfig.TEXT_PRIMARY
+            self.pred_card, text="-", font=("Inter", 100, "bold"), text_color=AppConfig.TEXT_PRIMARY
         )
-        self.char_lbl.pack(pady=(0, 5))
+        self.char_lbl.pack(pady=(0, 2))
 
         self.prog_bar = ctk.CTkProgressBar(
-            self.pred_card, height=9, fg_color="#0a0f1d", progress_color=AppConfig.ACCENT
+            self.pred_card, height=8, fg_color="#0a0f1d", progress_color=AppConfig.ACCENT
         )
         self.prog_bar.set(0)
-        self.prog_bar.pack(fill="x", padx=35, pady=(0, 20))
+        self.prog_bar.pack(fill="x", padx=35, pady=(0, 14))
+
+        # Top-3 Live Probability Spectrum
+        spec_frame = ctk.CTkFrame(self.pred_card, fg_color="transparent")
+        spec_frame.pack(fill="x", padx=20, pady=(0, 16))
+
+        self.spec_bars = []
+        for rank in range(3):
+            row = ctk.CTkFrame(spec_frame, fg_color="transparent")
+            row.pack(fill="x", pady=2)
+
+            lbl = ctk.CTkLabel(row, text=f"#{rank+1} --", width=55, anchor="w", font=("Inter", 10, "bold"), text_color=AppConfig.TEXT_MUTED)
+            lbl.pack(side="left")
+
+            bar = ctk.CTkProgressBar(row, height=6, fg_color="#080c14", progress_color=AppConfig.ACCENT if rank==0 else "#334155")
+            bar.set(0)
+            bar.pack(side="left", fill="x", expand=True, padx=8)
+
+            pct = ctk.CTkLabel(row, text="0%", width=40, anchor="e", font=("Inter", 10), text_color=AppConfig.TEXT_MUTED)
+            pct.pack(side="right")
+
+            self.spec_bars.append((lbl, bar, pct))
 
         # Card 2: Translation Output & Suggestions
         self.buff_card = ctk.CTkFrame(
@@ -404,53 +451,60 @@ class ModernSignUI(ctk.CTk):
         self.buff_card.pack(fill="both", expand=True)
 
         sug_header = ctk.CTkFrame(self.buff_card, fg_color="transparent")
-        sug_header.pack(fill="x", padx=20, pady=(16, 6))
+        sug_header.pack(fill="x", padx=20, pady=(14, 4))
 
         ctk.CTkLabel(
             sug_header, text="PREDICTIVE SUGGESTIONS", font=("Inter", 10, "bold"), text_color=AppConfig.TEXT_MUTED
         ).pack(side="left")
 
-        self.sug_strip = ctk.CTkFrame(self.buff_card, fg_color="transparent", height=38)
-        self.sug_strip.pack(fill="x", padx=16, pady=(0, 10))
+        self.sug_strip = ctk.CTkFrame(self.buff_card, fg_color="transparent", height=36)
+        self.sug_strip.pack(fill="x", padx=16, pady=(0, 8))
 
         self.buff_text = ctk.CTkTextbox(
-            self.buff_card, font=("Inter", 22, "bold"), fg_color="#080b13",
+            self.buff_card, font=("Inter", 22, "bold"), fg_color="#070a12",
             text_color=AppConfig.ACCENT, corner_radius=14, border_width=1,
             border_color=AppConfig.BG_CARD_BORDER, wrap="word"
         )
-        self.buff_text.pack(fill="both", expand=True, padx=16, pady=(0, 14))
+        self.buff_text.pack(fill="both", expand=True, padx=16, pady=(0, 12))
 
         # Action Buttons
         btn_strip = ctk.CTkFrame(self.buff_card, fg_color="transparent")
-        btn_strip.pack(fill="x", padx=16, pady=(0, 16))
+        btn_strip.pack(fill="x", padx=16, pady=(0, 14))
 
         ctk.CTkButton(
-            btn_strip, text="SPACE ␣", width=80, height=36, corner_radius=10,
+            btn_strip, text="SPACE ␣", width=82, height=36, corner_radius=10,
             fg_color="#1e293b", hover_color="#334155", font=("Inter", 11, "bold"),
             command=self._insert_space
         ).pack(side="left", padx=3)
 
         ctk.CTkButton(
-            btn_strip, text="DELETE ⌫", width=80, height=36, corner_radius=10,
+            btn_strip, text="DELETE ⌫", width=82, height=36, corner_radius=10,
             fg_color="#1e293b", hover_color="#334155", font=("Inter", 11, "bold"),
             command=self._backspace
         ).pack(side="left", padx=3)
 
         ctk.CTkButton(
-            btn_strip, text="SPEAK 🔊", width=80, height=36, corner_radius=10,
+            btn_strip, text="SPEAK 🔊", width=82, height=36, corner_radius=10,
             fg_color=AppConfig.ACCENT, hover_color=AppConfig.ACCENT_HOVER,
             text_color="#000000", font=("Inter", 11, "bold"),
             command=self._speak_current_text
         ).pack(side="left", padx=3)
 
         ctk.CTkButton(
-            btn_strip, text="CLEAR", width=65, height=36, corner_radius=10,
+            btn_strip, text="CLEAR", width=68, height=36, corner_radius=10,
             fg_color="#ef4444", hover_color="#dc2626", font=("Inter", 11, "bold"),
             command=self._reset_buffer
         ).pack(side="right", padx=3)
 
     def _toggle_mirror(self):
         self.mirror_view = self.mirror_check.get() == 1
+
+    def _toggle_asl_guide(self):
+        self.show_guide = not self.show_guide
+        if self.show_guide:
+            self.asl_panel.pack(fill="both", expand=True, padx=16, pady=(0, 15))
+        else:
+            self.asl_panel.pack_forget()
 
     def _switch_camera(self):
         self.camera_index = 1 if self.camera_index == 0 else 0
@@ -514,7 +568,6 @@ class ModernSignUI(ctk.CTk):
         if self.running:
             return
 
-        # Try DirectShow first, then standard fallback
         self.cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
         if not self.cap.isOpened():
             self.cap = cv2.VideoCapture(self.camera_index)
@@ -523,13 +576,12 @@ class ModernSignUI(ctk.CTk):
             self.status_label.configure(text="● CAMERA ERROR", text_color=AppConfig.ACCENT_RED)
             return
 
-        # Warm-up camera reads
         for _ in range(3):
             self.cap.read()
 
         self.running = True
         self.paused = False
-        self.status_label.configure(text="● TRANSLATING", text_color=AppConfig.ACCENT_GREEN)
+        self.status_label.configure(text="● 70-DIM BIOMECHANICAL", text_color=AppConfig.ACCENT_GREEN)
 
         self.video_thread = threading.Thread(target=self._video_worker, daemon=True)
         self.video_thread.start()
@@ -554,22 +606,41 @@ class ModernSignUI(ctk.CTk):
                     time.sleep(0.01)
                     continue
 
-                char, conf, multi_landmarks, lat_ms, bbox = self.engine.run_inference(frame)
+                char, conf, top3, multi_landmarks, lat_ms, bbox = self.engine.run_inference(frame)
+
+                display_frame = cv2.flip(frame, 1) if self.mirror_view else frame
+                h, w = frame.shape[:2]
 
                 # Draw skeleton and HUD
                 if multi_landmarks:
-                    self.engine.draw_skeleton(frame, multi_landmarks)
+                    if self.mirror_view:
+                        # Invert skeleton coordinates for mirrored view
+                        flipped_landmarks = []
+                        for hand in multi_landmarks:
+                            flipped_hand = []
+                            for l in hand:
+                                class MockL:
+                                    def __init__(self, x, y): self.x, self.y = x, y
+                                flipped_hand.append(MockL(1.0 - l.x, l.y))
+                            flipped_landmarks.append(flipped_hand)
+                        self.engine.draw_skeleton(display_frame, flipped_landmarks)
+                    else:
+                        self.engine.draw_skeleton(display_frame, multi_landmarks)
+
                     if bbox:
                         bx1, by1, bx2, by2 = bbox
-                        cv2.rectangle(frame, (bx1, by1), (bx2, by2), (0, 212, 255), 2)
-                        if char and conf >= AppConfig.CONFIDENCE_THRESHOLD:
+                        if self.mirror_view:
+                            nbx1 = w - bx2
+                            nbx2 = w - bx1
+                            bx1, bx2 = nbx1, nbx2
+
+                        cv2.rectangle(display_frame, (bx1, by1), (bx2, by2), (0, 212, 255), 2)
+                        if char:
                             tag = f"{char} ({int(conf * 100)}%)"
                             (tw, th), _ = cv2.getTextSize(tag, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
-                            cv2.rectangle(frame, (bx1, max(0, by1 - 30)), (bx1 + tw + 10, by1), (0, 212, 255), -1)
-                            cv2.putText(frame, tag, (bx1 + 5, max(20, by1 - 8)),
+                            cv2.rectangle(display_frame, (bx1, max(0, by1 - 32)), (bx1 + tw + 12, by1), (0, 212, 255), -1)
+                            cv2.putText(display_frame, tag, (bx1 + 6, max(22, by1 - 8)),
                                         cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 2, cv2.LINE_AA)
-
-                display_frame = cv2.flip(frame, 1) if self.mirror_view else frame
 
                 if self.frame_queue.full():
                     try:
@@ -577,7 +648,7 @@ class ModernSignUI(ctk.CTk):
                     except queue.Empty:
                         pass
 
-                self.frame_queue.put((display_frame, char, conf, lat_ms))
+                self.frame_queue.put((display_frame, char, conf, top3, lat_ms))
             except Exception:
                 continue
 
@@ -586,7 +657,7 @@ class ModernSignUI(ctk.CTk):
             return
 
         try:
-            frame, char, conf, lat_ms = self.frame_queue.get_nowait()
+            frame, char, conf, top3, lat_ms = self.frame_queue.get_nowait()
 
             now = time.time()
             dt = now - self.last_frame_time
@@ -597,8 +668,23 @@ class ModernSignUI(ctk.CTk):
             self.fps_lbl.configure(text=f"FPS: {int(self.fps)}")
             self.latency_lbl.configure(text=f"LATENCY: {int(lat_ms)} ms")
 
-            # --- Rolling Debouncer ---
-            if char and conf >= AppConfig.CONFIDENCE_THRESHOLD:
+            # Update Top-3 Spectrum Bars
+            if top3 and len(top3) == 3:
+                for idx in range(3):
+                    c, p = top3[idx]
+                    lbl, bar, pct = self.spec_bars[idx]
+                    lbl.configure(text=f"#{idx+1} {c}", text_color=AppConfig.ACCENT if idx==0 else AppConfig.TEXT_MUTED)
+                    bar.set(p)
+                    pct.configure(text=f"{int(p*100)}%")
+            else:
+                for idx in range(3):
+                    lbl, bar, pct = self.spec_bars[idx]
+                    lbl.configure(text=f"#{idx+1} --", text_color=AppConfig.TEXT_MUTED)
+                    bar.set(0)
+                    pct.configure(text="0%")
+
+            # Rolling Consensus Debouncer
+            if char:
                 self.pred_history.append(char)
                 self.conf_badge.configure(text=f"{int(conf * 100)}%")
             else:
@@ -621,6 +707,7 @@ class ModernSignUI(ctk.CTk):
                             self.current_word += dominant_char.lower()
                             self.buff_text.insert("insert", dominant_char)
                             self.has_committed = True
+                            AudioFeedback.play_commit_chime()
                             self._update_suggestions()
                 else:
                     self.stable_frame_count = max(0, self.stable_frame_count - 1)
@@ -632,7 +719,7 @@ class ModernSignUI(ctk.CTk):
                 self.has_committed = False
                 self.prog_bar.set(0)
 
-            # --- High-Speed Canvas Render ---
+            # High-Speed Hardware Canvas Render
             cw = self.video_canvas.winfo_width()
             ch = self.video_canvas.winfo_height()
 
