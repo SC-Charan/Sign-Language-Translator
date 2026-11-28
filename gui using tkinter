@@ -1,0 +1,9 @@
+"""
+Legacy launcher forwarding to app.py
+Maintained for backwards-compatibility.
+"""
+from app import ModernSignUI
+
+if __name__ == "__main__":
+    app = ModernSignUI()
+    app.mainloop()

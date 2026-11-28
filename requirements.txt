@@ -1,0 +1,12 @@
+# Core Machine Learning & Vision
+mediapipe>=0.10.14
+opencv-python>=4.8.0
+numpy>=1.26.0
+scikit-learn>=1.4.0
+pillow>=10.0.0
+
+# User Interface
+customtkinter>=5.2.0
+
+# Text Processing & Utilities
+pyspellchecker>=0.8.0

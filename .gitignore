@@ -1,0 +1,32 @@
+# Python environment
+.venv/
+env/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+
+# Operating system / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+
+# Logs and debug dumps
+*.log
+error.log
+
+# Raw datasets (Exceeds GitHub 100MB file limit)
+asl_dataset.zip
+asl_custom_train/
+asl_extracted/
+data/
+
+# Temporary artifacts
+temp/
+scratch/
