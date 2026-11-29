@@ -29,6 +29,8 @@ data/
 model.p
 data.pickle
 
-# Temporary artifacts
+# Temporary artifacts & runtime data
 temp/
 scratch/
+sessions/
+user_config.json
