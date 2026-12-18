@@ -34,3 +34,6 @@ temp/
 scratch/
 sessions/
 user_config.json
+
+.agents/
+skills-lock.json
