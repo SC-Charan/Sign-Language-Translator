@@ -146,6 +146,10 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 ## Web Redesign (PART 2): Landing & Layout
 - Updated `web/index.html`, `web/css/style.css`, and `web/js/app.js` with sticky top bar (inline SVG logo, theme toggle, settings button, GitHub link), hero with inline-SVG 21-landmark hand illustration, 3-card How It Works, honest Accuracy & Limits, Privacy, 24-sign ASL Guide grid (`ASL_HINTS`), and footer credits.
 
+## Web Redesign (PART 3): Live Recognition Experience
+- Added full camera state overlays (`loading model`, `requesting permission`, `permission denied`, `no camera`, `error with retry`, `no hand`), confidence tier text badge (`Waiting` / `High` / `Medium` / `Low confidence`), muted landmark overlay, snackbar notifications, word-suggestion chips (`getWordSuggestions`), speech toggle in settings sheet, and rate-limited `aria-live="polite"` buffer announcer.
+- Added unit tests for `getWordSuggestions` and `formatConfidenceTier` in `web/tests/app_logic.test.js`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

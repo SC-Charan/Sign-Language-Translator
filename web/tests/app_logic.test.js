@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import {
   applyBufferAction,
+  formatConfidenceTier,
   formatErrorMessage,
+  getWordSuggestions,
   handleShortcutKey,
   isSecureCameraContext,
 } from "../js/app.js";
@@ -41,4 +43,13 @@ test("isSecureCameraContext and formatErrorMessage cover camera/model failures",
   assert.match(formatErrorMessage("NO_CAMERA"), /no webcam/i);
   assert.match(formatErrorMessage("INSECURE_CONTEXT"), /HTTPS/i);
   assert.match(formatErrorMessage("MODEL_FAILED", "404"), /404/);
+});
+
+test("getWordSuggestions and formatConfidenceTier return accessible labels", () => {
+  assert.deepEqual(getWordSuggestions("HE"), ["HELLO", "HELP"]);
+  assert.deepEqual(getWordSuggestions("HELLO "), []);
+  assert.equal(formatConfidenceTier(0.9, false).label, "Waiting");
+  assert.equal(formatConfidenceTier(0.85, true).label, "High");
+  assert.equal(formatConfidenceTier(0.6, true).label, "Medium");
+  assert.equal(formatConfidenceTier(0.4, true).label, "Low confidence");
 });

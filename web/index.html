@@ -87,7 +87,17 @@
           <div class="video-wrap">
             <video id="webcam" playsinline muted autoplay aria-label="Webcam preview"></video>
             <canvas id="overlay" aria-hidden="true"></canvas>
-            <div id="no-hand-overlay" class="no-hand-overlay">Show your hand to the camera</div>
+            <div id="camera-state" class="camera-state-overlay" role="status" aria-live="polite">
+              <div id="state-icon" class="state-icon" aria-hidden="true">◎</div>
+              <p id="state-title" class="state-title">Loading sign model…</p>
+              <p id="state-desc" class="state-desc">Preparing on-device recognition. Video stays on your device.</p>
+              <div id="state-progress" class="meter-track state-progress"><div class="meter-fill meter-indeterminate"></div></div>
+              <button id="state-action-btn" class="btn btn-primary hidden" type="button">Retry</button>
+            </div>
+            <div id="no-hand-overlay" class="no-hand-overlay hidden">
+              <span class="state-icon" aria-hidden="true">✋</span>
+              <span>Show your hand to the camera</span>
+            </div>
           </div>
           <div class="controls-row">
             <button id="pause-btn" class="btn btn-outlined" type="button" aria-label="Pause or resume camera">Pause</button>
@@ -101,10 +111,11 @@
           <div class="card sign-card" aria-label="Active sign recognition">
             <div class="pane-header">
               <span class="section-eyebrow">Active sign</span>
+              <span id="conf-tier" class="chip">Waiting</span>
               <span id="conf-label" class="meta-text">-- %</span>
             </div>
             <div class="sign-display">
-              <div id="letter-display" class="letter-display" aria-live="polite">?</div>
+              <div id="letter-display" class="letter-display" aria-live="polite" aria-label="Recognised letter">?</div>
               <div class="meters">
                 <div class="meter-label">Confidence</div>
                 <div class="meter-track"><div id="conf-bar" class="meter-fill meter-fill-success"></div></div>
@@ -125,7 +136,9 @@
               <span class="section-eyebrow">Translation</span>
               <span id="stats-label" class="meta-text">0 letters</span>
             </div>
-            <textarea id="text-buffer" class="text-buffer" rows="4" aria-label="Translated text buffer" placeholder="Signed letters appear here..."></textarea>
+            <div id="suggestion-chips" class="suggestion-chips" aria-label="Word suggestions"></div>
+            <textarea id="text-buffer" class="text-buffer" rows="3" aria-label="Translated text buffer" placeholder="Signed letters appear here..."></textarea>
+            <div id="buffer-live" class="sr-only" aria-live="polite"></div>
             <div class="actions-row">
               <button id="space-btn" class="btn btn-outlined" type="button" aria-label="Insert space">Space</button>
               <button id="bksp-btn" class="btn btn-outlined" type="button" aria-label="Delete last character">Backspace</button>
@@ -204,6 +217,7 @@
       </div>
       <label class="toggle-pill"><input id="sheet-mirror-chk" type="checkbox" checked> Mirror camera preview</label>
       <label class="toggle-pill"><input id="sheet-autospace-chk" type="checkbox" checked> Auto-space after 1.4 s pause</label>
+      <label class="toggle-pill"><input id="sheet-speech-chk" type="checkbox" checked> Enable speech synthesis</label>
       <button id="sheet-theme-btn" class="btn btn-tonal" type="button">Switch Light / Dark Theme</button>
     </div>
   </div>

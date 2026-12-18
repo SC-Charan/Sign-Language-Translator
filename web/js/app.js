@@ -71,10 +71,29 @@ export function handleShortcutKey(key, isInputFocused) {
   return null;
 }
 
+const COMMON_WORDS = [
+  "HELLO", "HELP", "THANK", "THANKS", "PLEASE", "GOOD", "YES", "NAME",
+  "LOVE", "SIGN", "PEACE", "WORLD", "WATER", "FRIEND", "LEARN", "HOME",
+];
+
+export function getWordSuggestions(bufferText, limit = 3) {
+  const parts = String(bufferText || "").split(/\s+/);
+  const prefix = parts[parts.length - 1].toUpperCase();
+  if (!prefix) return [];
+  return COMMON_WORDS.filter((w) => w.startsWith(prefix) && w !== prefix).slice(0, limit);
+}
+
+export function formatConfidenceTier(conf, handPresent) {
+  if (!handPresent) return { label: "Waiting", cls: "chip" };
+  if (conf >= 0.7) return { label: "High", cls: "chip chip-success" };
+  if (conf >= 0.55) return { label: "Medium", cls: "chip chip-warn" };
+  return { label: "Low confidence", cls: "chip chip-error" };
+}
+
 function drawSkeleton(ctx, landmarks, width, height, mirror, conf) {
-  const color = conf >= 0.7 ? "#22c55e" : conf >= 0.42 ? "#f59e0b" : "#ef4444";
+  const color = conf >= 0.7 ? "rgba(20, 108, 46, 0.78)" : conf >= 0.42 ? "rgba(154, 91, 0, 0.78)" : "rgba(179, 38, 30, 0.78)";
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.25;
   for (const [s, e] of CONNECTIONS) {
     const a = landmarks[s];
     const b = landmarks[e];
@@ -85,12 +104,12 @@ function drawSkeleton(ctx, landmarks, width, height, mirror, conf) {
     ctx.lineTo(bx, b.y * height);
     ctx.stroke();
   }
-  ctx.fillStyle = "#00d4ff";
+  ctx.fillStyle = "rgba(11, 87, 208, 0.85)";
   for (let i = 0; i < landmarks.length; i++) {
     const lm = landmarks[i];
     const x = (mirror ? 1 - lm.x : lm.x) * width;
     const y = lm.y * height;
-    const r = i === 4 || i === 8 || i === 12 || i === 16 || i === 20 ? 5 : 3;
+    const r = i === 4 || i === 8 || i === 12 || i === 16 || i === 20 ? 4.5 : 2.8;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
@@ -104,6 +123,12 @@ async function initApp() {
     retryBtn: document.getElementById("retry-btn"),
     video: document.getElementById("webcam"),
     canvas: document.getElementById("overlay"),
+    cameraState: document.getElementById("camera-state"),
+    stateIcon: document.getElementById("state-icon"),
+    stateTitle: document.getElementById("state-title"),
+    stateDesc: document.getElementById("state-desc"),
+    stateProgress: document.getElementById("state-progress"),
+    stateActionBtn: document.getElementById("state-action-btn"),
     noHand: document.getElementById("no-hand-overlay"),
     handBadge: document.getElementById("hand-badge"),
     fpsBadge: document.getElementById("fps-badge"),
@@ -111,14 +136,21 @@ async function initApp() {
     switchCamBtn: document.getElementById("switch-cam-btn"),
     mirrorChk: document.getElementById("mirror-chk"),
     autospaceChk: document.getElementById("autospace-chk"),
+    sheetMirrorChk: document.getElementById("sheet-mirror-chk"),
+    sheetAutospaceChk: document.getElementById("sheet-autospace-chk"),
+    sheetSpeechChk: document.getElementById("sheet-speech-chk"),
+    confTier: document.getElementById("conf-tier"),
     confLabel: document.getElementById("conf-label"),
     letterDisplay: document.getElementById("letter-display"),
     confBar: document.getElementById("conf-bar"),
     holdBar: document.getElementById("hold-bar"),
     hintLabel: document.getElementById("hint-label"),
     top3List: document.getElementById("top3-list"),
+    suggestionChips: document.getElementById("suggestion-chips"),
     statsLabel: document.getElementById("stats-label"),
     textBuffer: document.getElementById("text-buffer"),
+    bufferLive: document.getElementById("buffer-live"),
+    snackbar: document.getElementById("snackbar"),
     spaceBtn: document.getElementById("space-btn"),
     bkspBtn: document.getElementById("bksp-btn"),
     speakBtn: document.getElementById("speak-btn"),
@@ -144,19 +176,72 @@ async function initApp() {
   let emaFps = 0;
   let lastFrameTime = performance.now();
 
+  let snackTimer = null;
+  let lastLiveAnnounce = 0;
+
+  const showSnackbar = (msg) => {
+    if (!els.snackbar) return;
+    els.snackbar.textContent = msg;
+    els.snackbar.classList.add("is-visible");
+    if (snackTimer) clearTimeout(snackTimer);
+    snackTimer = setTimeout(() => els.snackbar.classList.remove("is-visible"), 2200);
+  };
+
+  const setCameraState = ({ visible = true, icon = "◎", title = "", desc = "", loading = false, showRetry = false }) => {
+    if (!els.cameraState) return;
+    els.cameraState.classList.toggle("hidden", !visible);
+    if (!visible) return;
+    if (els.stateIcon) els.stateIcon.textContent = icon;
+    if (els.stateTitle) els.stateTitle.textContent = title;
+    if (els.stateDesc) els.stateDesc.textContent = desc;
+    els.stateProgress?.classList.toggle("hidden", !loading);
+    els.stateActionBtn?.classList.toggle("hidden", !showRetry);
+  };
+
   const showError = (msg) => {
     els.errorText.textContent = msg;
     els.errorBanner.classList.remove("hidden");
   };
   const hideError = () => els.errorBanner.classList.add("hidden");
 
+  const renderSuggestions = () => {
+    if (!els.suggestionChips) return;
+    els.suggestionChips.textContent = "";
+    const suggestions = getWordSuggestions(els.textBuffer.value);
+    for (const word of suggestions) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.textContent = word;
+      chip.setAttribute("aria-label", `Insert word ${word}`);
+      chip.addEventListener("click", () => {
+        const val = els.textBuffer.value;
+        const idx = val.search(/\S+$/);
+        els.textBuffer.value = (idx >= 0 ? val.slice(0, idx) : val) + word + " ";
+        updateBufferStats();
+        showSnackbar(`Inserted ${word}`);
+      });
+      els.suggestionChips.appendChild(chip);
+    }
+  };
+
   const updateBufferStats = () => {
     const len = els.textBuffer.value.replace(/\s+/g, "").length;
     els.statsLabel.textContent = `${len} letters`;
+    renderSuggestions();
+    const now = performance.now();
+    if (els.bufferLive && now - lastLiveAnnounce > 900) {
+      lastLiveAnnounce = now;
+      els.bufferLive.textContent = els.textBuffer.value;
+    }
   };
 
   const doAction = (action) => {
     if (action === "speak") {
+      if (els.sheetSpeechChk && !els.sheetSpeechChk.checked) {
+        showSnackbar("Speech is turned off in Settings");
+        return;
+      }
       const txt = els.textBuffer.value.trim();
       if (!txt) return;
       if (!("speechSynthesis" in window)) {
@@ -166,17 +251,30 @@ async function initApp() {
       }
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt));
+      showSnackbar("Speaking text");
       return;
     }
     if (action === "copy") {
       if (navigator.clipboard && els.textBuffer.value) {
-        navigator.clipboard.writeText(els.textBuffer.value).catch(() => {});
+        navigator.clipboard.writeText(els.textBuffer.value)
+          .then(() => showSnackbar("Copied to clipboard"))
+          .catch(() => showSnackbar("Copy failed"));
       }
       return;
     }
     els.textBuffer.value = applyBufferAction(els.textBuffer.value, action);
+    if (action === "clear") showSnackbar("Text cleared");
     updateBufferStats();
   };
+
+  const syncCheckbox = (a, b) => {
+    if (!a || !b) return;
+    a.addEventListener("change", () => { b.checked = a.checked; });
+    b.addEventListener("change", () => { a.checked = b.checked; });
+  };
+  syncCheckbox(els.mirrorChk, els.sheetMirrorChk);
+  syncCheckbox(els.autospaceChk, els.sheetAutospaceChk);
+  els.textBuffer.addEventListener("input", updateBufferStats);
 
   els.spaceBtn.addEventListener("click", () => doAction("space"));
   els.bkspBtn.addEventListener("click", () => doAction("backspace"));
@@ -237,11 +335,20 @@ async function initApp() {
     }
 
     try {
+      setCameraState({
+        visible: true,
+        icon: "◎",
+        title: "Loading sign model…",
+        desc: "Preparing on-device recognition. Video stays on your device.",
+        loading: true,
+      });
       classifier = await loadClassifier("./model/model.json");
       els.sbModel.textContent = "MODEL: READY";
     } catch (err) {
       els.sbModel.textContent = "MODEL: ERROR";
-      showError(formatErrorMessage("MODEL_FAILED", err.message));
+      const msg = formatErrorMessage("MODEL_FAILED", err.message);
+      setCameraState({ visible: true, icon: "⚠", title: "Model failed to load", desc: msg, showRetry: true });
+      showError(msg);
       return;
     }
 
@@ -263,20 +370,36 @@ async function initApp() {
       }
     } catch (err) {
       els.sbModel.textContent = "MEDIAPIPE: ERROR";
-      showError(formatErrorMessage("MEDIAPIPE_FAILED", err.message));
+      const msg = formatErrorMessage("MEDIAPIPE_FAILED", err.message);
+      setCameraState({ visible: true, icon: "⚠", title: "Hand tracker unavailable", desc: msg, showRetry: true });
+      showError(msg);
       return;
     }
 
     try {
+      setCameraState({
+        visible: true,
+        icon: "◎",
+        title: "Requesting camera access…",
+        desc: "Allow your browser to use the webcam to start recognising signs.",
+        loading: true,
+      });
       await startCamera();
+      setCameraState({ visible: false });
     } catch (err) {
       els.sbCam.textContent = "CAM: ERROR";
       if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-        showError(formatErrorMessage("PERMISSION_DENIED"));
+        const msg = formatErrorMessage("PERMISSION_DENIED");
+        setCameraState({ visible: true, icon: "🔒", title: "Camera permission denied", desc: msg, showRetry: true });
+        showError(msg);
       } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-        showError(formatErrorMessage("NO_CAMERA"));
+        const msg = formatErrorMessage("NO_CAMERA");
+        setCameraState({ visible: true, icon: "📷", title: "No camera detected", desc: msg, showRetry: true });
+        showError(msg);
       } else {
-        showError(formatErrorMessage("DEFAULT", err.message));
+        const msg = formatErrorMessage("DEFAULT", err.message);
+        setCameraState({ visible: true, icon: "⚠", title: "Camera error", desc: msg, showRetry: true });
+        showError(msg);
       }
       return;
     }
@@ -305,8 +428,8 @@ async function initApp() {
         const res = handLandmarker.detectForVideo(els.video, nowMs);
         const handPresent = Boolean(res.landmarks && res.landmarks.length > 0);
         els.noHand.classList.toggle("hidden", handPresent);
-        els.handBadge.textContent = handPresent ? "HAND DETECTED" : "NO HAND";
-        els.handBadge.className = `badge ${handPresent ? "badge-green" : "badge-muted"}`;
+        els.handBadge.textContent = handPresent ? "Hand detected" : "No hand";
+        els.handBadge.className = `chip ${handPresent ? "chip-success" : ""}`;
         els.sbHand.textContent = handPresent ? "HAND: YES" : "HAND: NONE";
 
         let predChar = null;
@@ -334,6 +457,11 @@ async function initApp() {
           autoSpaced = true;
         }
 
+        const tier = formatConfidenceTier(predConf, handPresent);
+        if (els.confTier) {
+          els.confTier.textContent = tier.label;
+          els.confTier.className = tier.cls;
+        }
         const deb = debouncer.update(predChar, predConf, handPresent, 9, 0.55, 1.0);
         els.letterDisplay.textContent = deb.displayChar || "?";
         els.confLabel.textContent = predConf > 0.02 ? `${Math.round(predConf * 100)} %` : "-- %";
@@ -366,6 +494,7 @@ async function initApp() {
   }
 
   els.retryBtn.addEventListener("click", boot);
+  els.stateActionBtn?.addEventListener("click", boot);
   boot();
 }
 
