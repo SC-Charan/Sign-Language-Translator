@@ -84,6 +84,12 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
   - `model_v2.p`: `98.92%` orig (`98.92%` F1) | `76.00%` ext 20% (`76.79%` F1).
   - `model_v3.p`: `98.94%` orig (`98.94%` F1) | `96.80%` ext 20% (`96.79%` F1) → promoted to `web/model/model.json` and parity fixtures regenerated.
 
+## Part 20: Deploy Config Fixes (`vercel.json`, `tests/test_deploy_config.py`)
+- Switched `/model/(.*)` `Cache-Control` from `immutable` (1 year) to `public, max-age=3600, must-revalidate` so unversioned model files revalidate hourly.
+- Added `no-cache` header rule for `/` (for `cleanUrls`) alongside `/index.html`, and set `buildCommand: null`.
+- Confirmed `web/js/app.js` pins `MEDIAPIPE_VERSION = "0.10.14"` (exact version matching `requirements.txt` `mediapipe>=0.10.14`) and CSP matches `https://cdn.jsdelivr.net` + `'wasm-unsafe-eval'`.
+- Added `tests/test_deploy_config.py` (2/2 passing).
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
