@@ -44,7 +44,12 @@ This branch cleans up repository hygiene and licensing, fixes a train/test mirro
   - **Part 20 (`1184f13`)**: Updated `vercel.json` (`/model/*` `must-revalidate`, `/` `no-cache`, `buildCommand: null`) and added `tests/test_deploy_config.py`.
   - **Part 21 (`63aae6a`)**: Audited desktop vs web handedness/mirror/aspect-ratio handling, added explicit mirror & aspect-ratio parity cases, and documented aspect-ratio sensitivity (`1:1` vs `16:9` / `9:16`).
   - **Part 22 (`287d479`)**: Verified `web/` in headless Chrome (`1280x720` & `390x844`), confirmed MediaPipe WASM/model load with 0 CSP/JS errors, fixed mobile navbar wrapping in `web/css/style.css`, and captured `docs/screenshots/web_{desktop,mobile}.png`.
-  - **Part 23**: Documented desktop (`model.p`) vs web (`model_v3.p` / `web/model/model.json`) differences and cross-dataset realism in `README.md`, `DEPLOY.md`, and `PR_DESCRIPTION.md`.
+  - **Part 23 (`1a29a13`)**: Documented desktop (`model.p`) vs web (`model_v3.p` / `web/model/model.json`) differences and cross-dataset realism in `README.md`, `DEPLOY.md`, and `PR_DESCRIPTION.md`.
+- **Geometry Consistency & Aspect-Ratio Robustness (`5d6f8d7`, `4283f16`, `12785b3`, plus Part 27)**:
+  - **Part 24 (`5d6f8d7`)**: Documented that `data.pickle` stores normalized relative landmarks trained at `1:1` (`frame_w=frame_h=1`) and verified desktop `h, w = frame.shape[:2]` order is correct (`test_opencv_shape_unpacking_order_640x480`).
+  - **Part 25 (`4283f16`)**: Aligned inference to `1:1` (`USE_TRUE_ASPECT = False` in `backend.py` and `web/js/app.js`), eliminating aspect-ratio drift across `640x480`, `1280x720`, and `720x1280` (`maxDiff = 0`).
+  - **Part 26 (`12785b3`)**: Trained aspect-ratio-augmented `model_v4.p` (`99.00%` orig / `96.53%` ext at `1:1`, worst-ratio `94.13%` vs `v3` `86.40%`), promoted to `web/model/model.json`, and regenerated parity fixtures.
+  - **Part 27**: Updated `README.md`, `PR_DESCRIPTION.md`, and `DEPLOY.md` with `model_v4` numbers, random-split caveats, and desktop vs. web model roles.
 
 ## How to Run the Tests
 

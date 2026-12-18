@@ -136,6 +136,9 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
   - `9:16`: v3 `94.78%` orig / `86.40%` ext | v4 `98.11%` orig (`98.11%` F1, weak `U` 0.9220) / `94.13%` ext (`94.41%` F1, weak `R` 0.7500)
 - **Promotion**: `v4` worst-ratio (`94.13%`) > `v3` worst-ratio (`86.40%`), and `1:1` is within `0.3` pts (`+0.06` orig, `-0.27` ext) → promoted to `web/model/model.json`. Kept `USE_TRUE_ASPECT = false` (1:1 inference) because `1:1` still gives the highest accuracy (`99.00%` / `96.53%`), though `v4` also makes `USE_TRUE_ASPECT = true` viable if enabled later.
 
+## Part 27: Final Docs & Suite Verification
+- Updated `README.md`, `PR_DESCRIPTION.md`, `DEPLOY.md`, and `scripts/check_readme_numbers.py` for `model_v4.p` (`web/model/model.json`) vs `model.p` (desktop), random-split caveats, and `23` Python + `6` Node passing tests.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

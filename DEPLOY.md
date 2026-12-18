@@ -20,9 +20,9 @@
 
 ## 3. Automated Checks Completed Before Deploy
 
-- `python -m unittest` (20 Python unit tests covering feature extraction, debouncer, model export parity, robustness, startup/platform guards, and UI harness).
-- `node --test web/tests/parity.test.js web/tests/app_logic.test.js` (5 Node tests verifying JS/Python feature, classifier, and debouncer parity plus buffer/shortcut/error helpers).
-- `web/` total size verified under Vercel's static limits (~8.2 MB).
+- `python -m unittest` (23 Python unit tests covering feature extraction, debouncer, model export parity, robustness, startup/platform guards, deploy config, and UI harness).
+- `node --test web/tests/parity.test.js web/tests/app_logic.test.js` (6 Node tests verifying JS/Python feature, classifier, debouncer, and `1:1` geometry parity plus buffer/shortcut/error helpers).
+- Web model (`web/model/model.json`, exported from `model_v4.p`) size is `396.0 KB` (`web/` total ~`7.88 MB`). All published accuracy numbers come from random splits without signer IDs.
 
 ## 4. Owner Post-Deploy Checklist (Real Browser Required)
 

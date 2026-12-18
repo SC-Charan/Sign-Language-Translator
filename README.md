@@ -131,7 +131,7 @@ python -m unittest
 
 ### 6. Browser / Web Version (`web/`)
 
-A zero-build, 100% client-side static web version lives in `web/` (webcam via `getUserMedia`, MediaPipe `HandLandmarker` via pinned CDN, plain-JS `MLPClassifier(128,64)` from `web/model/model.json`, and Web Speech API TTS — video never leaves your device).
+A zero-build, 100% client-side static web version lives in `web/` (webcam via `getUserMedia`, MediaPipe `HandLandmarker` via pinned CDN, plain-JS `MLPClassifier(128,64)` from `web/model/model.json` exported from `model_v4.p`, and Web Speech API TTS — video never leaves your device).
 
 - Run JS parity & logic tests:
   ```bash
@@ -146,15 +146,15 @@ A zero-build, 100% client-side static web version lives in `web/` (webcam via `g
 | Metric | Value |
 |:---|:---|
 | **Desktop Model (`model.p`)** | ExtraTreesClassifier (120 trees) · **98.81%** held-out accuracy (Macro F1: **98.80%**) |
-| **Compact Web Model (`model_v2.p` / `web/model/model.json`)** | MLPClassifier (128, 64) + StandardScaler · **98.92%** held-out accuracy (Macro F1: **98.92%**, **396.3 KB**) |
-| **Feature Dimensions** | 70 biomechanical invariants |
+| **Compact Web Model (`model_v4.p` / `web/model/model.json`)** | MLPClassifier (128, 64) + StandardScaler · **99.00%** orig / **96.53%** external held-out at 1:1 (worst-ratio **94.13%**, **396.0 KB**) |
+| **Feature Dimensions** | 70 biomechanical invariants (`1:1` inference geometry, `USE_TRUE_ASPECT = False`) |
 | **Dataset** | 24,000 raw samples (split 85/15: 20,400 train → 40,800/61,200 augmented train; 3,600 unaugmented held-out test) |
 | **Classes** | 24 ASL letters (A–Y, excluding dynamic J & Z) |
 | **Inference Latency** | ~12–25 ms per frame on standard CPU |
 
-> **Limitation:** `data.pickle` contains no person, session, or source-file IDs, so a grouped split was not possible and the stratified random split may still contain near-duplicate consecutive frames from the same person or session (making `98.81%` / `98.92%` potentially optimistic). Live webcam performance in different lighting or with other people has not been measured.
+> **Limitation:** `data.pickle` and `sid220/asl-now-fingerspelling` contain no person, session, or signer IDs, so all published accuracy figures come from random splits and may be optimistic due to near-duplicate frames. Live webcam performance in different lighting or with other people has not been measured.
 
-> **Desktop vs. Web Models:** The desktop app (`app.py`) loads `model.p` (`ExtraTreesClassifier`, trained on `data.pickle` only), whereas the web app (`web/`) loads `web/model/model.json` (exported from `model_v3.p`, a compact `MLPClassifier(128,64)` trained on `data.pickle` + 80% of `sid220/asl-now-fingerspelling` so it fits under 5 MB and generalizes across datasets). All published in-dataset accuracy numbers come from random splits; the cross-dataset external-evaluation numbers (~74–78% for `model.p` / `model_v2.p`) are a more realistic indicator of accuracy on new people.
+> **Desktop vs. Web Models:** The desktop app (`app.py`) loads `model.p` (`ExtraTreesClassifier`, trained on `data.pickle` only), whereas the web app (`web/`) loads `web/model/model.json` (exported from `model_v4.p`, a compact `MLPClassifier(128,64)` trained on `data.pickle` + 80% of `sid220/asl-now-fingerspelling` with aspect-ratio augmentation so it fits under 5 MB and generalizes across datasets and camera ratios). All published in-dataset accuracy numbers come from random splits; the cross-dataset external-evaluation numbers (~74–78% for `model.p` / `model_v2.p`) are a more realistic indicator of accuracy on new people.
 
 To retrain from scratch:
 ```bash

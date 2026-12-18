@@ -8,23 +8,23 @@ import sys
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 README_PATH = os.path.join(BASE_DIR, "README.md")
 METRICS_PATH = os.path.join(BASE_DIR, "results", "metrics.json")
-METRICS_V2_PATH = os.path.join(BASE_DIR, "results", "metrics_v2.json")
+METRICS_V4_PATH = os.path.join(BASE_DIR, "results", "metrics_v4.json")
 
 
 def main() -> int:
     with open(METRICS_PATH, "r", encoding="utf-8") as f:
         metrics = json.load(f)
-    with open(METRICS_V2_PATH, "r", encoding="utf-8") as f:
-        metrics_v2 = json.load(f)
+    with open(METRICS_V4_PATH, "r", encoding="utf-8") as f:
+        metrics_v4 = json.load(f)
     with open(README_PATH, "r", encoding="utf-8") as f:
         readme = f.read()
 
     expected_acc = f"{metrics['overall_accuracy_pct']:.2f}%"
     expected_f1 = f"{metrics['macro_f1_pct']:.2f}%"
-    winner_name = metrics_v2["winner"]
-    winner = next(c for c in metrics_v2["candidates"] if c["name"] == winner_name)
-    expected_v2_acc = f"{winner['accuracy_pct']:.2f}%"
-    expected_v2_f1 = f"{winner['macro_f1_pct']:.2f}%"
+    v4_11 = metrics_v4["v4_by_ratio"]["1:1"]
+    expected_v4_orig = f"{v4_11['orig']['accuracy_pct']:.2f}%"
+    expected_v4_ext = f"{v4_11['ext']['accuracy_pct']:.2f}%"
+    expected_v4_worst = f"{metrics_v4['v4_worst_ratio_acc_pct']:.2f}%"
 
     pct_matches = re.findall(r"\d+\.\d+%(?![0-9A-Fa-f]{2})", readme)
     errors = []
@@ -35,10 +35,10 @@ def main() -> int:
         errors.append(f"Expected held-out accuracy {expected_acc} not found in README.md.")
     if expected_f1 not in readme:
         errors.append(f"Expected macro F1 {expected_f1} not found in README.md.")
-    if expected_v2_acc not in readme:
-        errors.append(f"Expected v2 accuracy {expected_v2_acc} not found in README.md.")
+    if expected_v4_orig not in readme or expected_v4_ext not in readme:
+        errors.append(f"Expected v4 1:1 accuracies ({expected_v4_orig}, {expected_v4_ext}) not found in README.md.")
 
-    allowed = {expected_acc, expected_f1, expected_v2_acc, expected_v2_f1}
+    allowed = {expected_acc, expected_f1, expected_v4_orig, expected_v4_ext, expected_v4_worst}
     unexpected = [p for p in pct_matches if p not in allowed]
     if unexpected:
         errors.append(f"Unexpected percentage(s) in README.md: {unexpected}")
