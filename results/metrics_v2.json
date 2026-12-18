@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-18T12:55:28.595411+00:00",
+  "seed": 42,
+  "test_size": 0.15,
+  "feature_dim": 70,
+  "classes": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y"
+  ],
+  "winner": "MLPClassifier(128,64)+StandardScaler",
+  "model_v2_sha256": "a3eff8fdf8f67dbbe6ceabd2567b2f7f141eac24cfaa44c14df234d69ad385ac",
+  "model_v2_bytes": 314033,
+  "web_model_sha256": "29f80154014b82d3967b5c2e2f19ebb7642a8b6f2310ebabb220ab6c5a895eab",
+  "web_model_bytes": 405817,
+  "candidates": [
+    {
+      "name": "ExtraTreesClassifier(120)",
+      "accuracy": 0.987778,
+      "accuracy_pct": 98.78,
+      "macro_f1": 0.987765,
+      "macro_f1_pct": 98.78,
+      "weakest_class": "P",
+      "weakest_f1": 0.9699,
+      "export_bytes": 217098340,
+      "web_exportable": false
+    },
+    {
+      "name": "MLPClassifier(128,64)+StandardScaler",
+      "accuracy": 0.989167,
+      "accuracy_pct": 98.92,
+      "macro_f1": 0.989166,
+      "macro_f1_pct": 98.92,
+      "weakest_class": "I",
+      "weakest_f1": 0.969697,
+      "export_bytes": 405817,
+      "web_exportable": true
+    },
+    {
+      "name": "LogisticRegression+StandardScaler",
+      "accuracy": 0.984444,
+      "accuracy_pct": 98.44,
+      "macro_f1": 0.984442,
+      "macro_f1_pct": 98.44,
+      "weakest_class": "P",
+      "weakest_f1": 0.962712,
+      "export_bytes": 38695,
+      "web_exportable": true
+    }
+  ]
+}

@@ -44,6 +44,16 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - **Top confused pairs**: `R->U` (4), `C->H` (2), `I->O` (2), `P->Q` (2), `Q->P` (2), `X->A` (2), `B->H` (1), `B->W` (1), `C->S` (1), `E->P` (1).
 - **Artifacts**: `results/eval_report.json` and `results/confusion_matrix.png`.
 
+## Part 15: Compact Model Candidates & Web Export (`train_model_v2.py`)
+| Candidate | Held-Out Acc | Macro F1 | Weakest Class (F1) | Exported Size | Eligible (<5 MB) |
+|:---|:---|:---|:---|:---|:---|
+| `ExtraTreesClassifier(120)` | 98.78% | 98.78% | `P` (0.9699) | 212,010.1 KB | No |
+| `MLPClassifier(128,64)+StandardScaler` | **98.92%** | **98.92%** | `I` (0.9697) | **396.3 KB** | **Yes (Winner)** |
+| `LogisticRegression+StandardScaler` | 98.44% | 98.44% | `P` (0.9627) | 37.8 KB | Yes |
+
+- Winner `MLPClassifier(128,64)+StandardScaler` saved to `model_v2.p` and exported to `web/model/model.json` (plain-JS forward pass fallback since `skl2onnx`/`onnx`/`torch` are not installed). Provenance recorded in `results/metrics_v2.json`.
+- `tests/test_model_export.py` verified 100% class agreement and `<1e-4` probability difference on 500 random `data.pickle` samples.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
