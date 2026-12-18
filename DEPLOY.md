@@ -1,15 +1,15 @@
 # Deploying Sign Language Studio (Web) to Vercel
 
-`vercel.json` lives at the repository root and configures Vercel to serve the static `web/` directory with no build step (`buildCommand: null`), `cleanUrls`, `Permissions-Policy: camera=(self)`, a strict `Content-Security-Policy`, `no-cache` on `/` and `/index.html`, and `public, max-age=3600, must-revalidate` caching for `/model/*`.
+`web/vercel.json` (and root `vercel.json`) configure Vercel to serve the static `web/` directory with no build step (`buildCommand: null`), `cleanUrls`, `Permissions-Policy: camera=(self)`, a strict `Content-Security-Policy`, `no-cache` on `/` and `/index.html`, and `public, max-age=3600, must-revalidate` caching for `/model/*`.
 
 ## 1. Connect & Configure on Vercel
 
 1. Go to **Vercel Dashboard → Add New… → Project** and import your GitHub repository (`Sign-language-detection-main`).
-2. **Root Directory**: Leave as `.` (repo root) so Vercel reads `vercel.json`.
+2. **Root Directory**: Set to **`web`** (important — if left as `.`, Vercel's Git build detects the desktop `app.py` at the repo root and fails with `PYTHON_ENTRYPOINT_NOT_FOUND`).
 3. **Framework Preset**: Select **Other**.
 4. **Build and Output Settings**:
-   - **Build Command**: Leave empty (already `""` in `vercel.json`).
-   - **Output Directory**: `web` (already set in `vercel.json`).
+   - **Build Command**: Leave empty.
+   - **Output Directory**: Leave empty / default (`.`, since Root Directory is `web`).
 5. **Production Branch**: Deploy `main` after merging `cleanup` into `main` (or deploy `cleanup` as a preview branch first).
 6. Click **Deploy**. No environment variables or serverless functions are needed.
 

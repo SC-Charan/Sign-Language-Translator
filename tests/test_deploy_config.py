@@ -5,17 +5,14 @@ import unittest
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERCEL_PATH = os.path.join(BASE_DIR, "vercel.json")
+WEB_VERCEL_PATH = os.path.join(BASE_DIR, "web", "vercel.json")
 VERCELIGNORE_PATH = os.path.join(BASE_DIR, ".vercelignore")
 WEB_APP_PATH = os.path.join(BASE_DIR, "web", "js", "app.js")
 
 
 class TestDeployConfig(unittest.TestCase):
-    def test_vercel_json_valid_and_has_required_headers(self):
-        with open(VERCEL_PATH, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-
+    def _assert_vercel_headers(self, cfg):
         self.assertIsNone(cfg.get("buildCommand"))
-        self.assertEqual(cfg.get("outputDirectory"), "web")
         self.assertTrue(cfg.get("cleanUrls"))
 
         headers_by_source = {
@@ -36,6 +33,16 @@ class TestDeployConfig(unittest.TestCase):
         self.assertIn("camera=(self)", root_headers.get("Permissions-Policy", ""))
         self.assertIn("https://cdn.jsdelivr.net", root_headers.get("Content-Security-Policy", ""))
         self.assertIn("'wasm-unsafe-eval'", root_headers.get("Content-Security-Policy", ""))
+
+    def test_vercel_json_valid_and_has_required_headers(self):
+        with open(VERCEL_PATH, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        self.assertEqual(cfg.get("outputDirectory"), "web")
+        self._assert_vercel_headers(cfg)
+
+        with open(WEB_VERCEL_PATH, "r", encoding="utf-8") as f:
+            web_cfg = json.load(f)
+        self._assert_vercel_headers(web_cfg)
 
     def test_mediapipe_cdn_is_pinned_exact_version(self):
         with open(WEB_APP_PATH, "r", encoding="utf-8") as f:
