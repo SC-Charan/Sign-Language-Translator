@@ -118,6 +118,11 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 ## Part 23: Desktop vs. Web Model Documentation
 - Desktop (`app.py`) loads `model.p` (`ExtraTreesClassifier(120)` trained on `data.pickle` only); Web (`web/js/app.js`) loads `web/model/model.json` (`model_v3.p`, `MLPClassifier(128,64)` trained on `data.pickle` + 80% external data). Documented in `README.md`, `PR_DESCRIPTION.md`, and `DEPLOY.md`.
 
+## Part 24: Training Geometry Convention & Desktop Width/Height Order
+- **`data.pickle` contents**: `dataset_creation.py:77-90` (and `legacy/Dataset creation.py:60-75`) extract normalized relative coordinates `l.x - min(x_)` and `l.y - min(y_)` (42 values zero-padded to 84) with **no** image width/height metadata. Thus `data.pickle` stores normalized landmarks, not 70-dim features.
+- **Training convention**: `train_model.py:45,49`, `train_model_v2.py:58,61`, and `scripts/train_model_v3.py:33,36` all call `extract_biomechanical_features(lms, frame_w=1, frame_h=1, ...)` (**1:1 square geometry**). `data_collection.py:26-27` captures `640x480` frames, and `dataset_creation.py` discards resolution when reading `asl_dataset.zip`.
+- **Desktop `w, h` order**: `backend.py:216` unpacks `h, w = frame.shape[:2]` and passes `frame_w=w, frame_h=h` at `backend.py:227`; `app.py:1033` also unpacks `h, w = frame.shape[:2]`. `feature_extractor.py:28` computes `(l.x * frame_w, l.y * frame_h)`. Therefore desktop width/height order is **correct** (not swapped). Verified with `test_opencv_shape_unpacking_order_640x480` in `tests/test_feature_extractor.py`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

@@ -49,6 +49,17 @@ class TestFeatureExtractor(unittest.TestCase):
         np.testing.assert_allclose(mirr[1:40:2], orig[1:40:2], atol=1e-5)
         np.testing.assert_allclose(mirr[40:70], orig[40:70], atol=1e-5)
 
+    def test_opencv_shape_unpacking_order_640x480(self):
+        # OpenCV frame.shape[:2] is (height, width) = (480, 640)
+        frame = np.zeros((480, 640, 3), dtype=np.uint8)
+        h, w = frame.shape[:2]
+        self.assertEqual((w, h), (640, 480))
+        hand = _make_synthetic_hand()
+        f_correct = extract_biomechanical_features(hand, frame_w=w, frame_h=h)
+        f_swapped = extract_biomechanical_features(hand, frame_w=h, frame_h=w)
+        # Swapping w and h distorts x/y aspect ratio and changes the feature vector
+        self.assertGreater(float(np.max(np.abs(f_correct - f_swapped))), 0.1)
+
 
 if __name__ == "__main__":
     unittest.main()
