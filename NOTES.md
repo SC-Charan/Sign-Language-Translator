@@ -115,6 +115,9 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - Fixed narrow-screen navbar wrapping in `web/css/style.css` after inspecting `web_mobile.png` (previously `Video stays on your device` clipped on `390px` width); re-captured `web_mobile.png` and `web_desktop.png` cleanly with no clipping or overlap.
 - **UNVERIFIED** in headless Chrome: `CAM: LOADING` did not transition to `CAM: LIVE` or trigger `getUserMedia` permission-denied/no-camera error banners within `--virtual-time-budget=8000`.
 
+## Part 23: Desktop vs. Web Model Documentation
+- Desktop (`app.py`) loads `model.p` (`ExtraTreesClassifier(120)` trained on `data.pickle` only); Web (`web/js/app.js`) loads `web/model/model.json` (`model_v3.p`, `MLPClassifier(128,64)` trained on `data.pickle` + 80% external data). Documented in `README.md`, `PR_DESCRIPTION.md`, and `DEPLOY.md`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

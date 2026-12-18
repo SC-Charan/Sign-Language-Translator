@@ -1,6 +1,6 @@
 # Deploying Sign Language Studio (Web) to Vercel
 
-`vercel.json` lives at the repository root and configures Vercel to serve the static `web/` directory with no build step, `cleanUrls`, `Permissions-Policy: camera=(self)`, a strict `Content-Security-Policy`, and immutable caching for `/model/*`.
+`vercel.json` lives at the repository root and configures Vercel to serve the static `web/` directory with no build step (`buildCommand: null`), `cleanUrls`, `Permissions-Policy: camera=(self)`, a strict `Content-Security-Policy`, `no-cache` on `/` and `/index.html`, and `public, max-age=3600, must-revalidate` caching for `/model/*`.
 
 ## 1. Connect & Configure on Vercel
 

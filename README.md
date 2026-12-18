@@ -154,6 +154,8 @@ A zero-build, 100% client-side static web version lives in `web/` (webcam via `g
 
 > **Limitation:** `data.pickle` contains no person, session, or source-file IDs, so a grouped split was not possible and the stratified random split may still contain near-duplicate consecutive frames from the same person or session (making `98.81%` / `98.92%` potentially optimistic). Live webcam performance in different lighting or with other people has not been measured.
 
+> **Desktop vs. Web Models:** The desktop app (`app.py`) loads `model.p` (`ExtraTreesClassifier`, trained on `data.pickle` only), whereas the web app (`web/`) loads `web/model/model.json` (exported from `model_v3.p`, a compact `MLPClassifier(128,64)` trained on `data.pickle` + 80% of `sid220/asl-now-fingerspelling` so it fits under 5 MB and generalizes across datasets). All published in-dataset accuracy numbers come from random splits; the cross-dataset external-evaluation numbers (~74–78% for `model.p` / `model_v2.p`) are a more realistic indicator of accuracy on new people.
+
 To retrain from scratch:
 ```bash
 python train_model.py

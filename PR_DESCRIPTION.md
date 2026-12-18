@@ -38,7 +38,13 @@ This branch cleans up repository hygiene and licensing, fixes a train/test mirro
 - **Stage B — Static Browser App & Vercel Readiness (`f9d1bc6`, `a0215fa`, plus Vercel config)**:
   - **Part 17 (`f9d1bc6`)**: Ported `feature_extractor.py`, `model_v2` forward pass, and `Debouncer` to `web/js/`, added `scripts/gen_parity_fixtures.py`, `tests/fixtures/parity.json`, `tests/test_parity_fixtures.py`, and `web/tests/parity.test.js` (`maxFeatureDiff=1.74e-5`, `maxProbDiff=3.59e-7`).
   - **Part 18 (`a0215fa`)**: Built static browser app (`web/index.html`, `web/css/style.css`, `web/js/app.js`, `web/model/hand_landmarker.task`) and `web/tests/app_logic.test.js` (5/5 Node tests passing).
-  - **Part 19**: Added `vercel.json`, `DEPLOY.md`, `web/robots.txt`, `web/favicon.svg`, and updated `README.md` / `PR_DESCRIPTION.md`.
+  - **Part 19 (`6bee067`)**: Added `vercel.json`, `DEPLOY.md`, `web/robots.txt`, `web/favicon.svg`, and updated `README.md` / `PR_DESCRIPTION.md`.
+- **External Dataset & Hardening (`a0ec005`, `1184f13`, `63aae6a`, `287d479`, plus Part 23)**:
+  - **Part 15b (`a0ec005`)**: Evaluated `model.p` (`73.69%`) and `model_v2.p` (`76.36%`) on `sid220/asl-now-fingerspelling`, trained `model_v3.p` (`98.94%` orig, `96.80%` ext 20%), promoted it to `web/model/model.json`, and regenerated parity fixtures.
+  - **Part 20 (`1184f13`)**: Updated `vercel.json` (`/model/*` `must-revalidate`, `/` `no-cache`, `buildCommand: null`) and added `tests/test_deploy_config.py`.
+  - **Part 21 (`63aae6a`)**: Audited desktop vs web handedness/mirror/aspect-ratio handling, added explicit mirror & aspect-ratio parity cases, and documented aspect-ratio sensitivity (`1:1` vs `16:9` / `9:16`).
+  - **Part 22 (`287d479`)**: Verified `web/` in headless Chrome (`1280x720` & `390x844`), confirmed MediaPipe WASM/model load with 0 CSP/JS errors, fixed mobile navbar wrapping in `web/css/style.css`, and captured `docs/screenshots/web_{desktop,mobile}.png`.
+  - **Part 23**: Documented desktop (`model.p`) vs web (`model_v3.p` / `web/model/model.json`) differences and cross-dataset realism in `README.md`, `DEPLOY.md`, and `PR_DESCRIPTION.md`.
 
 ## How to Run the Tests
 
