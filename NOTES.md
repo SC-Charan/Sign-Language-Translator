@@ -62,6 +62,11 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
   - `rotate_15deg`: raw `40.0/70` features, `0/100` pred flips | EMA smooth `40.0/70` features, `0/100` pred flips
   - `scale_0.7x` & `scale_1.4x`: `0.0/70` features, `0/100` pred flips (both)
 
+## Part 17: JS Port & Parity (`web/js/`, `web/tests/parity.test.js`)
+- Ported `feature_extractor.py` to `web/js/features.js` (`extractBiomechanicalFeatures`), `model_v2` forward pass to `web/js/classifier.js` (`SignClassifier`, `loadClassifier`), and `Debouncer` to `web/js/debouncer.js`.
+- Generated 55 feature/model cases + 18 debouncer steps in `tests/fixtures/parity.json` via `scripts/gen_parity_fixtures.py` and added `tests/test_parity_fixtures.py` staleness check.
+- `node --test web/tests/parity.test.js`: 2/2 passing (`maxFeatureDiff=1.74e-5`, `maxProbDiff=3.59e-7`, 100% class & debouncer agreement).
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
