@@ -15,7 +15,7 @@
 Prioritized audit task list (privacy, honest accuracy, and reproducibility first):
 1. [x] Verify and gitignore any personal data or untracked local artifacts (`asl_custom_train/`, `asl_extracted/`, `data/`, `sessions/`, `error.log`) and add a `LICENSE` file matching the README badge.
 2. [x] Fix the train/test data-leakage bug in `train_model.py` by splitting `raw_data` before mirror augmentation and saving held-out evaluation metrics to `results/metrics.json`.
-3. Update `README.md` to report the leak-free held-out accuracy, remove the false claim that `data.pickle` is in the repo, and document how to obtain `asl_dataset.zip` and `hand_landmarker.task`.
+3. [x] Update `README.md` to report the leak-free held-out accuracy, remove the false claim that `data.pickle` is in the repo, and document how to obtain `asl_dataset.zip` and `hand_landmarker.task`.
 4. Add a visible UI error banner in `app.py` when `self.engine.ready` is `False` (missing `model.p` or `hand_landmarker.task`) or when the webcam fails to open.
 5. Guard `backend.py` TTS (`SAPI.SpVoice`) for non-Windows platforms or document Windows-only support in `README.md`.
 6. Remove or archive broken and legacy duplicate scripts (`Data Collection.py`, `Dataset creation.py`, `Model testing.py`, `Training model.py`, `gui using tkinter`, `create_dummy_model.py`).

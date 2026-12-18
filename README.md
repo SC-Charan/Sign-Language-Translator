@@ -1,7 +1,7 @@
 # 🖐️ Sign Language Translator — Real-Time ASL
 
 [![Python](https://img.shields.io/badge/Python-3.10%20|%203.11%20|%203.12-blue?logo=python)](https://www.python.org/)
-[![Accuracy](https://img.shields.io/badge/Accuracy-99.8%25-brightgreen)](#model-performance)
+[![Accuracy](https://img.shields.io/badge/Held--Out%20Accuracy-98.81%25-brightgreen)](#model-performance)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Tasks%20Vision-orange?logo=google)](https://developers.google.com/mediapipe)
 [![UI](https://img.shields.io/badge/UI-CustomTkinter-blueviolet)](https://github.com/TomSchimansky/CustomTkinter)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -17,7 +17,7 @@ Developed by **Charan** · Powered by **KMEC**
 | Feature | Detail |
 |:---|:---|
 | **70 Biomechanical Features** | Wrist-relative coords, 15 joint angles, 10 fingertip distances, 5 wrist distances — scale & rotation invariant |
-| **99.8% Accuracy** | ExtraTreesClassifier (120 trees) trained on 48,000 augmented samples |
+| **98.81% Held-Out Accuracy** | ExtraTreesClassifier (120 trees) trained on 40,800 augmented training samples; 98.81% held-out test accuracy on the offline dataset (3,600 samples) |
 | **Animated Sign → Text** | Giant live letter display flashes on commit; holds a progress arc before committing |
 | **Confidence Color Coding** | Skeleton & letter turn 🟢 green ≥70%, 🟡 amber ≥45%, 🔴 red below |
 | **Hand-not-detected overlay** | Shows a ghost prompt when no hand is in frame |
@@ -36,7 +36,7 @@ flowchart LR
     A["Webcam (60 FPS)"] --> B["MediaPipe Hand Landmarker"]
     B --> C["21 Landmarks (x,y)"]
     C --> D["70 Biomechanical Features\n(scale/rotation invariant)"]
-    D --> E["ExtraTrees Classifier\n120 trees · 99.8% acc"]
+    D --> E["ExtraTrees Classifier\n120 trees · 98.81% acc"]
     E --> F{"Hold-to-Commit\n9-frame arc"}
     F -- Stable --> G["Letter → Text Buffer"]
     G --> H["Spellcheck Suggestions"]
@@ -57,9 +57,9 @@ Sign-Language-Translator/
 ├── test_camera.py          # Raw multi-color skeleton camera tester
 ├── dataset_creation.py     # Extract landmarks from dataset zip
 ├── data_collection.py      # Collect custom hand sign images
-├── model.p                 # Pre-trained ExtraTrees model (99.8% acc)
-├── hand_landmarker.task    # Google MediaPipe Hand Landmarker asset
-├── data.pickle             # 24,000 landmark training samples
+├── model.p                 # Generated locally by train_model.py (not tracked)
+├── hand_landmarker.task    # Google MediaPipe Hand Landmarker asset (tracked)
+├── data.pickle             # Generated locally by dataset_creation.py (not tracked)
 ├── requirements.txt        # Python dependencies
 ├── run.bat                 # One-click Windows launcher
 └── README.md
@@ -87,18 +87,19 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 3. Get the model
+### 3. Get the data and train the model
 
-The trained model (`model.p`, ~108 MB) exceeds GitHub's file size limit and is **not stored in the repo**.
-Generate it locally in ~2 minutes:
+Neither `data.pickle` nor `model.p` is tracked in Git. `hand_landmarker.task` **is** tracked in the repo, and you generate `data.pickle` and `model.p` locally:
 
-```bash
-python train_model.py
-```
-
-This reads `data.pickle`, trains an ExtraTreesClassifier (120 trees) on 48,000 samples, and writes `model.p`.
-
-> **Note:** `data.pickle` (~11 MB) **is** included in the repo and contains all 24,000 pre-extracted landmark vectors.
+1. Obtain `asl_dataset.zip` (**TODO: source of dataset**) and place it in the project root.
+2. Extract landmarks into `data.pickle`:
+   ```bash
+   python dataset_creation.py
+   ```
+3. Train the ExtraTreesClassifier and generate `model.p` locally (this splits raw samples 85/15 before mirror augmentation and writes evaluation metrics to `results/metrics.json`):
+   ```bash
+   python train_model.py
+   ```
 
 ### 4. Run
 
@@ -125,10 +126,12 @@ python model_testing.py
 |:---|:---|
 | **Model** | ExtraTreesClassifier (120 trees) |
 | **Feature Dimensions** | 70 biomechanical invariants |
-| **Dataset** | 48,000 samples (24k original + 24k mirrored for left-hand support) |
+| **Dataset** | 24,000 raw samples (split 85/15: 20,400 train → 40,800 with mirror augmentation; 3,600 unaugmented held-out test) |
 | **Classes** | 24 ASL letters (A–Y, excluding dynamic J & Z) |
-| **Validation Accuracy** | **≥ 99.8%** (stratified 85/15 split) |
+| **Held-Out Test Accuracy (offline dataset)** | **98.81%** (stratified 85/15 split before augmentation; Macro F1: **98.80%**) |
 | **Inference Latency** | ~12–25 ms per frame on standard CPU |
+
+> **Limitation:** `data.pickle` contains no person, session, or source-file IDs, so a random stratified split was used and can still contain near-duplicate frames from the same person or session. Live webcam performance in different lighting or with other people has not been measured.
 
 To retrain from scratch:
 ```bash
