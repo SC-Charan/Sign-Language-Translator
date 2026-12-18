@@ -27,6 +27,7 @@ asl_custom_train/
 asl_extracted/
 data/
 model.p
+model_leakfree.p
 data.pickle
 
 # Temporary artifacts & runtime data
