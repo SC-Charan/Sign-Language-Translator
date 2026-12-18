@@ -75,6 +75,15 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 ## Part 19: Vercel Readiness (`vercel.json`, `DEPLOY.md`)
 - Added root `vercel.json` (`outputDirectory: "web"`, `cleanUrls: true`, immutable `/model/*` cache, `no-cache` for `/index.html`, `Permissions-Policy: camera=(self)`, CSP), `web/robots.txt`, `web/favicon.svg`, and `DEPLOY.md`.
 
+## Part 15b: External Dataset Check (`sid220/asl-now-fingerspelling`, MIT)
+- 26 classes (`A`–`Z`), 2,122 JSON files; dropped dynamic `J` (93) and `Z` (155), keeping 1,874 samples across 24 static classes (all valid 21x3 landmarks; 1:1 aspect ratio assumed as approximation since no resolution metadata exists).
+- Cross-dataset eval (in-dataset `98.81%` / `98.92%` vs external):
+  - `model.p`: `73.69%` unmirrored (`73.82%` F1) | `73.96%` mirrored (`74.25%` F1) — `-25.12%` gap.
+  - `model_v2.p`: `76.36%` unmirrored (`76.46%` F1) | `78.01%` mirrored (`78.07%` F1) — `-22.56%` gap.
+- `model_v3.p` (`data.pickle` + 80% external) vs `model_v2.p` on held-out splits:
+  - `model_v2.p`: `98.92%` orig (`98.92%` F1) | `76.00%` ext 20% (`76.79%` F1).
+  - `model_v3.p`: `98.94%` orig (`98.94%` F1) | `96.80%` ext 20% (`96.79%` F1) → promoted to `web/model/model.json` and parity fixtures regenerated.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

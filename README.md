@@ -202,6 +202,8 @@ python train_model.py
 
 Libraries: [MediaPipe](https://mediapipe.dev/) · [OpenCV](https://opencv.org/) · [Scikit-Learn](https://scikit-learn.org/) · [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) · [pyspellchecker](https://github.com/barrust/pyspellchecker)
 
+External cross-dataset evaluation & web adaptation uses landmark samples from [sid220/asl-now-fingerspelling](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (MIT License).
+
 ---
 
 ## 📄 License

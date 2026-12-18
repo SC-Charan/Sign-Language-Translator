@@ -10,7 +10,7 @@ from feature_extractor import extract_biomechanical_features
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_PATH = os.path.join(BASE_DIR, "data.pickle")
-MODEL_V2_PATH = os.path.join(BASE_DIR, "model_v2.p")
+MODEL_V2_PATH = os.path.join(BASE_DIR, "model_v3.p")
 WEB_MODEL_PATH = os.path.join(BASE_DIR, "web", "model", "model.json")
 
 
