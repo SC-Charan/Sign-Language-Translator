@@ -23,8 +23,10 @@ This branch cleans up repository hygiene and licensing, fixes a train/test mirro
   - Moved `Data Collection.py`, `Dataset creation.py`, `Model testing.py`, `Training model.py`, `gui using tkinter`, and `create_dummy_model.py` into `legacy/` with `legacy/README.md`.
 - **Part 4 (Task 7) — Unit Tests (`99609a4`)**:
   - Added `tests/test_feature_extractor.py` and `tests/test_debouncer.py` (7 `unittest` tests, all passing) and documented `python -m unittest` in `README.md`.
-- **Parts 5–6 — Model Provenance & Branch Audit**:
-  - Verified `model.p` is byte-identical (`SHA256=576D18AC6DC3607BE612D95D41579B483E477D9B9F19E551411E1FA89EEA868F`) to `model_leakfree.p`, all 54 non-legacy `.py` files compile, all 7 unit tests pass, and `model_old_leaky.p` is ignored and untracked.
+- **Parts 5–7 — Model Provenance, Branch Audit & Handoff (`54b3165`)**:
+  - Verified `model.p` is byte-identical (`SHA256=576D18AC6DC3607BE612D95D41579B483E477D9B9F19E551411E1FA89EEA868F`) to `model_leakfree.p`, all 54 non-legacy `.py` files compile, all unit tests pass, and `model_old_leaky.p` is ignored and untracked.
+- **Part 8 — Automated Startup, Camera & Platform Tests**:
+  - Replaced the startup `load_asl_poses()` bare `except Exception:` in `backend.py` with `(OSError, json.JSONDecodeError)` + logging, added `open_camera()` / injectable `engine` & `camera_factory` seams in `app.py`, and added `tests/test_startup_and_platform.py`.
 
 ## How to Run the Tests
 
@@ -47,7 +49,6 @@ python scripts/check_readme_numbers.py
 
 ## Manual Verification Needed
 
-- [ ] **Missing `model.p` UI banner**: Temporarily rename `model.p` to `model.p.bak`, run `python app.py`, and confirm the window stays open with a red error banner naming `model.p` and `● ENGINE ERROR` status; restore `model.p`.
-- [ ] **Missing `hand_landmarker.task` UI banner**: Temporarily rename `hand_landmarker.task` to `hand_landmarker.task.bak`, run `python app.py`, and confirm the red error banner names `hand_landmarker.task` with `● ENGINE ERROR` status; restore `hand_landmarker.task`.
-- [ ] **Missing or busy webcam UI banner**: Unplug/disable the webcam (or lock it in another app), run `python app.py`, and confirm the red error banner reports the camera error with `● CAM ERROR` status without crashing.
-- [ ] **Non-Windows platform guards**: Run `python app.py` on Linux or macOS, trigger Speak (`Enter`), and confirm no PowerShell/`SAPI.SpVoice` process is invoked and the webcam opens without `cv2.CAP_DSHOW`.
+Startup missing-file banners, webcam failure banner, and Windows/Linux platform guards are now covered by automated tests in `tests/test_startup_and_platform.py`. Only visual appearance remains unverified in headless CI:
+
+- [ ] **Visual appearance**: Launch `python app.py` on a desktop with a webcam and confirm the UI layout, typography, camera aspect ratio, and error banner styling render cleanly without clipping.

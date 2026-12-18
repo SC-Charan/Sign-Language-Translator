@@ -22,6 +22,7 @@ Prioritized audit task list (privacy, honest accuracy, and reproducibility first
 7. [x] Add unit tests in `tests/` for `feature_extractor.py` (70-dim output and invariance) and `backend.py` (`Debouncer`).
 
 Audit & Handoff: Verified `model.p` provenance (`SHA256` matches `model_leakfree.p`), ran branch audit (7/7 tests passing, 54 `.py` files compile), and added `PR_DESCRIPTION.md`.
+Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` + injectable seams in `app.py`, and added `tests/test_startup_and_platform.py`.
 
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.

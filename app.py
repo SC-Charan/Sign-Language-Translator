@@ -80,13 +80,24 @@ def check_startup_requirements(engine, model_path: str, task_path: str) -> str:
     return " | ".join(issues)
 
 
+def open_camera(cam_idx: int, platform: str = None, video_capture=None):
+    """Open webcam using CAP_DSHOW on Windows, falling back to default backend."""
+    plat = sys.platform if platform is None else platform
+    vc = cv2.VideoCapture if video_capture is None else video_capture
+    cap = vc(cam_idx, cv2.CAP_DSHOW) if plat == "win32" else None
+    if cap is None or not cap.isOpened():
+        cap = vc(cam_idx)
+    return cap
+
+
 class App(ctk.CTk):
     VERSION = "5.0"
 
-    def __init__(self):
+    def __init__(self, engine=None, camera_factory=None):
         super().__init__()
         self.cfg    = Config()
-        self.engine = SignEngine(C.MODEL_PATH, C.TASK_PATH)
+        self.engine = engine if engine is not None else SignEngine(C.MODEL_PATH, C.TASK_PATH)
+        self._camera_factory = camera_factory or open_camera
         self.spell  = SpellChecker()
         self.poses  = load_asl_poses()
         self.debouncer = Debouncer(window=9, min_votes=5)
@@ -887,9 +898,7 @@ class App(ctk.CTk):
             self._show_error_banner(startup_err)
             self.nav_status.configure(text="● ENGINE ERROR", text_color=C.RED)
             return
-        self.cap = cv2.VideoCapture(self.cam_idx, cv2.CAP_DSHOW) if sys.platform == "win32" else None
-        if self.cap is None or not self.cap.isOpened():
-            self.cap = cv2.VideoCapture(self.cam_idx)
+        self.cap = self._camera_factory(self.cam_idx)
         if not self.cap.isOpened():
             self._show_error_banner(
                 "Webcam not found or busy — connect a camera, close other apps using it, or click SWITCH CAM."

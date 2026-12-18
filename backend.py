@@ -79,7 +79,8 @@ def load_asl_poses() -> dict:
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Failed to load asl_poses.json: %s", exc)
         return {}
 
 
