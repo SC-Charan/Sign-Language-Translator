@@ -5,6 +5,7 @@ import unittest
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERCEL_PATH = os.path.join(BASE_DIR, "vercel.json")
+VERCELIGNORE_PATH = os.path.join(BASE_DIR, ".vercelignore")
 WEB_APP_PATH = os.path.join(BASE_DIR, "web", "js", "app.js")
 
 
@@ -46,6 +47,15 @@ class TestDeployConfig(unittest.TestCase):
         self.assertRegex(version, r"^\d+\.\d+\.\d+$", f"Unpinned MediaPipe version: {version}")
         self.assertNotIn("latest", src)
         self.assertIn("@${MEDIAPIPE_VERSION}", src)
+
+    def test_vercelignore_excludes_python_entrypoint(self):
+        self.assertTrue(os.path.exists(VERCELIGNORE_PATH), ".vercelignore missing")
+        with open(VERCELIGNORE_PATH, "r", encoding="utf-8") as f:
+            lines = {ln.strip() for ln in f if ln.strip() and not ln.strip().startswith("#")}
+        self.assertTrue("/*.py" in lines or "/app.py" in lines)
+        self.assertIn("/requirements.txt", lines)
+        self.assertNotIn("/web/", lines)
+        self.assertNotIn("hand_landmarker.task", lines)  # must be /hand_landmarker.task so web/model/ is kept
 
 
 if __name__ == "__main__":
