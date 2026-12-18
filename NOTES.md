@@ -12,7 +12,14 @@
 - `.agents/skills/` — Project-local Antigravity skills (`frontend-design`, `pptx`, `docx`, `pdf`)
 
 ## Current Task
-Workspace setup complete. Ready for development (commit before big edits).
+Prioritized audit task list (privacy, honest accuracy, and reproducibility first):
+1. Verify and gitignore any personal data or untracked local artifacts (`asl_custom_train/`, `asl_extracted/`, `data/`, `sessions/`, `error.log`) and add a `LICENSE` file matching the README badge.
+2. Fix the train/test data-leakage bug in `train_model.py` by splitting `raw_data` into train and held-out test sets *before* mirror augmentation, and save real evaluation metrics to a tracked `results/metrics.json`.
+3. Update `README.md` to reflect the leak-free held-out accuracy, remove the false claim that `data.pickle` is in the repo, and document how to obtain `asl_dataset.zip` and `hand_landmarker.task`.
+4. Add graceful UI error banners and fallback handling in `app.py` when `model.p`, `hand_landmarker.task`, or a webcam is missing.
+5. Guard `backend.py` TTS (`SAPI.SpVoice`) and `app.py` `cv2.CAP_DSHOW` for non-Windows platforms or document Windows-only support in `README.md`.
+6. Archive or remove legacy duplicate scripts (`Data Collection.py`, `Dataset creation.py`, `Model testing.py`, `Training model.py`, `gui using tkinter`, `create_dummy_model.py`).
+7. Add basic unit tests in `tests/` for `feature_extractor.py` (70-dim output, invariance) and `backend.py` (`Debouncer`).
 
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
