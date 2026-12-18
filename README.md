@@ -125,6 +125,10 @@ python model_testing.py
 python -m unittest
 ```
 
+### UI Preview
+
+![Sign Language Studio UI](docs/screenshots/after.png)
+
 ---
 
 ## 📊 Model Performance

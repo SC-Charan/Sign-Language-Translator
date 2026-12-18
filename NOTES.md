@@ -34,6 +34,10 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - **Keyboard Shortcuts**: `<space>` (insert space), `<BackSpace>` (delete char), `<Return>` (speak), `<Escape>` (clear), `<Tab>` (copy) — guarded when typing in `textbox`.
 - **Toast Notifications**: Floating `_toast()` pill at bottom center.
 
+## UI Critique (`docs/screenshots/before.png` vs `docs/screenshots/after.png`)
+- **What looks good**: All controls (camera `PAUSE`/`SWITCH CAM`/`Mirror`/`Auto-Space`, all 6 translation buttons `SPACE`/`DELETE`/`SPEAK`/`COPY`/`EXPORT`/`CLEAR`, the `Shortcuts` hint line, the `conf_bar` confidence bar, and the bottom `status_bar` showing `CAM: LIVE`, `MODEL: READY`, `TTS: Windows SAPI (win32)`) now fit cleanly within a `1280x720` window without being clipped by the Windows taskbar (whereas `before.png` clipped the bottom of the translation card and camera controls).
+- **What still looks off**: In `after.png`, the `Shortcuts:` hint line sits slightly tight against the left/right inner edge of the `TRANSLATION` card, and the `SUGGESTIONS` / `RECENT SIGNS` rows remain blank vertical space until letters are committed. Live Practice, ASL Guide, Settings tabs, and error-banner visuals remain **UNVERIFIED** in screenshots (only Translator tab was captured).
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

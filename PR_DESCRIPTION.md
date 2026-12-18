@@ -25,8 +25,12 @@ This branch cleans up repository hygiene and licensing, fixes a train/test mirro
   - Added `tests/test_feature_extractor.py` and `tests/test_debouncer.py` (7 `unittest` tests, all passing) and documented `python -m unittest` in `README.md`.
 - **Parts 5–7 — Model Provenance, Branch Audit & Handoff (`54b3165`)**:
   - Verified `model.p` is byte-identical (`SHA256=576D18AC6DC3607BE612D95D41579B483E477D9B9F19E551411E1FA89EEA868F`) to `model_leakfree.p`, all 54 non-legacy `.py` files compile, all unit tests pass, and `model_old_leaky.p` is ignored and untracked.
-- **Part 8 — Automated Startup, Camera & Platform Tests**:
+- **Part 8 — Automated Startup, Camera & Platform Tests (`0c43db8`)**:
   - Replaced the startup `load_asl_poses()` bare `except Exception:` in `backend.py` with `(OSError, json.JSONDecodeError)` + logging, added `open_camera()` / injectable `engine` & `camera_factory` seams in `app.py`, and added `tests/test_startup_and_platform.py`.
+- **Part 9 — UI Improvement, Harness & Screenshots (`d2315f5`, `939b922`, plus docs/screenshots)**:
+  - Added `FakeCamera` & `StubEngine` UI test harness (`tests/test_ui_harness.py`) and captured `docs/screenshots/before.png` and `docs/screenshots/after.png`.
+  - Refined `app.py` default geometry (`1280x740`, `minsize` `1100x680`), added `conf_bar` confidence indicator, `shortcut_hint` line, bottom `status_bar` (`CAM`, `MODEL`, `TTS`), and extracted `update_status()` and `update_prediction_display()`.
+  - Added 4 UI unit tests (widget existence, `update_prediction_display()`, buffer `Bksp`/`Clear`/`Speak` with mocked TTS, error banner & status bar updates).
 
 ## How to Run the Tests
 
@@ -49,6 +53,7 @@ python scripts/check_readme_numbers.py
 
 ## Manual Verification Needed
 
-Startup missing-file banners, webcam failure banner, and Windows/Linux platform guards are now covered by automated tests in `tests/test_startup_and_platform.py`. Only visual appearance remains unverified in headless CI:
+Startup missing-file banners, webcam failure banner, Windows/Linux platform guards, and Translator UI widget/buffer/status-bar updates are covered by automated tests in `tests/test_startup_and_platform.py` and `tests/test_ui_harness.py`. Remaining **UNVERIFIED** visual/interactive items:
 
-- [ ] **Visual appearance**: Launch `python app.py` on a desktop with a webcam and confirm the UI layout, typography, camera aspect ratio, and error banner styling render cleanly without clipping.
+- [ ] **Non-Translator tabs & live webcam**: Visually inspect `Practice`, `ASL Guide`, `Settings`, error-banner rendering, and live webcam skeleton overlay on a desktop with a real camera.
+- [ ] **Non-Windows runtime**: Launch `python app.py` on Linux/macOS to confirm live camera opening without `cv2.CAP_DSHOW`.

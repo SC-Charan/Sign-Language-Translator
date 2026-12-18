@@ -103,8 +103,8 @@ class App(ctk.CTk):
         self.debouncer = Debouncer(window=9, min_votes=5)
 
         self.title(f"Sign Language Translator Studio v{self.VERSION}  ·  KMEC")
-        self.geometry("1360x820")
-        self.minsize(1160, 740)
+        self.geometry("1280x740")
+        self.minsize(1100, 680)
         self.configure(fg_color=C.BG_APP)
 
         # Camera & worker state
@@ -447,9 +447,9 @@ class App(ctk.CTk):
         self.hist_strip.pack(fill="x", padx=14, pady=(2, 4))
 
         self.textbox = ctk.CTkTextbox(
-            tc, font=("Inter", 22, "bold"), fg_color=C.BG_INPUT,
+            tc, font=("Inter", 20, "bold"), fg_color=C.BG_INPUT,
             text_color=C.ACCENT, corner_radius=12, border_width=1,
-            border_color=C.BG_BORDER, wrap="word", height=96,
+            border_color=C.BG_BORDER, wrap="word", height=68,
             scrollbar_button_color=C.BG_BORDER,
         )
         self.textbox.pack(fill="both", expand=True, padx=14, pady=(0, 6))

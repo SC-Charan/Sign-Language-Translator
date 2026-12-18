@@ -145,7 +145,7 @@ def capture_window_screenshot(out_path: str, char: str = "A", conf: float = 0.92
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     app = app_mod.App(engine=StubEngine(char=char, conf=conf), camera_factory=lambda idx: FakeCamera())
     try:
-        app.geometry("1400x860+40+40")
+        app.geometry("1280x720+20+20")
         app.deiconify()
         app.lift()
         for _ in range(8):
