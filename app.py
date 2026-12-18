@@ -5,6 +5,7 @@ Developed by Charan  |  KMEC
 """
 
 import os
+import sys
 import time
 import json
 import queue
@@ -886,8 +887,8 @@ class App(ctk.CTk):
             self._show_error_banner(startup_err)
             self.nav_status.configure(text="● ENGINE ERROR", text_color=C.RED)
             return
-        self.cap = cv2.VideoCapture(self.cam_idx, cv2.CAP_DSHOW)
-        if not self.cap.isOpened():
+        self.cap = cv2.VideoCapture(self.cam_idx, cv2.CAP_DSHOW) if sys.platform == "win32" else None
+        if self.cap is None or not self.cap.isOpened():
             self.cap = cv2.VideoCapture(self.cam_idx)
         if not self.cap.isOpened():
             self._show_error_banner(

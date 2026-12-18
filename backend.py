@@ -4,6 +4,7 @@ Separates ML inference, debouncing, and media rendering from the UI layer.
 """
 
 import os
+import sys
 import json
 import time
 import pickle
@@ -124,6 +125,9 @@ class TTS:
     def speak(text: str):
         if not text or not text.strip():
             return
+        if sys.platform != "win32":
+            logger.info("TTS skipped: SAPI.SpVoice is only supported on Windows.")
+            return
 
         def _run():
             try:
@@ -134,8 +138,8 @@ class TTS:
                     ["powershell", "-WindowStyle", "Hidden", "-Command", ps],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 )
-            except Exception:
-                pass
+            except (OSError, subprocess.SubprocessError) as exc:
+                logger.warning("TTS failed: %s", exc)
 
         threading.Thread(target=_run, daemon=True).start()
 
