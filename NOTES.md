@@ -13,7 +13,7 @@
 
 ## Current Task
 Prioritized audit task list (privacy, honest accuracy, and reproducibility first):
-1. Verify and gitignore any personal data or untracked local artifacts (`asl_custom_train/`, `asl_extracted/`, `data/`, `sessions/`, `error.log`) and add a `LICENSE` file matching the README badge.
+1. [x] Verify and gitignore any personal data or untracked local artifacts (`asl_custom_train/`, `asl_extracted/`, `data/`, `sessions/`, `error.log`) and add a `LICENSE` file matching the README badge.
 2. Fix the train/test data-leakage bug in `train_model.py` by splitting `raw_data` into train and held-out test sets *before* mirror augmentation, and save real evaluation metrics to a tracked `results/metrics.json`.
 3. Update `README.md` to reflect the leak-free held-out accuracy, remove the false claim that `data.pickle` is in the repo, and document how to obtain `asl_dataset.zip` and `hand_landmarker.task`.
 4. Add graceful UI error banners and fallback handling in `app.py` when `model.p`, `hand_landmarker.task`, or a webcam is missing.
