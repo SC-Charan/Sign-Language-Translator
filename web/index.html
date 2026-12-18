@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Language Studio — Real-Time Browser ASL Translator</title>
+  <meta name="description" content="Client-side American Sign Language (ASL) alphabet translator running in your browser with MediaPipe Hand Landmarker and a compact neural network. Video stays on your device.">
+  <meta property="og:title" content="Sign Language Studio — Real-Time Browser ASL Translator">
+  <meta property="og:description" content="Real-time ASL sign-to-text and speech running 100% client-side in your browser.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <span class="brand-title">Sign Language Studio</span>
+      <span class="brand-sub">Web · Client-Side ASL</span>
+    </div>
+    <p class="privacy-note">Video stays on your device</p>
+  </header>
+
+  <div id="error-banner" class="error-banner hidden" role="alert" aria-live="assertive">
+    <span id="error-text"></span>
+    <button id="retry-btn" class="btn btn-secondary" type="button" aria-label="Retry initialization">Retry</button>
+  </div>
+
+  <main class="workspace">
+    <section class="card camera-pane" aria-label="Camera viewport">
+      <div class="pane-header">
+        <span class="section-label">LIVE CAMERA</span>
+        <span id="hand-badge" class="badge badge-muted">NO HAND</span>
+        <span id="fps-badge" class="meta-text">FPS: --</span>
+      </div>
+      <div class="video-wrap">
+        <video id="webcam" playsinline muted autoplay aria-label="Webcam preview"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <div id="no-hand-overlay" class="no-hand-overlay">Show your hand to the camera</div>
+      </div>
+      <div class="controls-row">
+        <button id="pause-btn" class="btn btn-secondary" type="button" aria-label="Pause or resume camera">Pause</button>
+        <button id="switch-cam-btn" class="btn btn-secondary hidden" type="button" aria-label="Switch camera">Switch Cam</button>
+        <label class="toggle"><input id="mirror-chk" type="checkbox" checked> Mirror</label>
+        <label class="toggle"><input id="autospace-chk" type="checkbox" checked> Auto-Space</label>
+      </div>
+    </section>
+
+    <section class="side-panel">
+      <div class="card sign-card" aria-label="Active sign recognition">
+        <div class="pane-header">
+          <span class="section-label">ACTIVE SIGN</span>
+          <span id="conf-label" class="meta-text">-- %</span>
+        </div>
+        <div class="sign-display">
+          <div id="letter-display" class="letter-display" aria-live="polite">?</div>
+          <div class="meters">
+            <div class="meter-label">Confidence</div>
+            <div class="bar-track"><div id="conf-bar" class="bar-fill"></div></div>
+            <div class="meter-label">Hold to commit</div>
+            <div class="bar-track"><div id="hold-bar" class="bar-fill bar-accent"></div></div>
+          </div>
+        </div>
+        <p id="hint-label" class="hint-text">Show a hand sign to begin</p>
+        <div id="top3-list" class="top3-list">
+          <div class="top3-row"><span>#1 --</span><div class="bar-track"><div class="bar-fill"></div></div><span>0%</span></div>
+          <div class="top3-row"><span>#2 --</span><div class="bar-track"><div class="bar-fill"></div></div><span>0%</span></div>
+          <div class="top3-row"><span>#3 --</span><div class="bar-track"><div class="bar-fill"></div></div><span>0%</span></div>
+        </div>
+      </div>
+
+      <div class="card buffer-card" aria-label="Translation text buffer">
+        <div class="pane-header">
+          <span class="section-label">TRANSLATION</span>
+          <span id="stats-label" class="meta-text">0 letters</span>
+        </div>
+        <textarea id="text-buffer" class="text-buffer" rows="4" aria-label="Translated text buffer" placeholder="Signed letters appear here..."></textarea>
+        <div class="actions-row">
+          <button id="space-btn" class="btn btn-secondary" type="button" aria-label="Insert space">Space</button>
+          <button id="bksp-btn" class="btn btn-secondary" type="button" aria-label="Delete last character">Backspace</button>
+          <button id="speak-btn" class="btn btn-accent" type="button" aria-label="Speak text">Speak</button>
+          <button id="copy-btn" class="btn btn-blue" type="button" aria-label="Copy text">Copy</button>
+          <button id="clear-btn" class="btn btn-danger" type="button" aria-label="Clear text">Clear</button>
+        </div>
+        <p class="shortcut-hint">Shortcuts: Space = space · Backspace = delete · Enter = speak · Tab = copy · Esc = clear</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="status-bar" aria-label="System status">
+    <span id="sb-cam" class="status-item">CAM: LOADING</span>
+    <span id="sb-model" class="status-item">MODEL: LOADING</span>
+    <span id="sb-hand" class="status-item">HAND: NONE</span>
+    <span id="sb-fps" class="status-item">FPS: --</span>
+    <span id="sb-speech" class="status-item">SPEECH: READY</span>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

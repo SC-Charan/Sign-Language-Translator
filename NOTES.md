@@ -67,6 +67,11 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - Generated 55 feature/model cases + 18 debouncer steps in `tests/fixtures/parity.json` via `scripts/gen_parity_fixtures.py` and added `tests/test_parity_fixtures.py` staleness check.
 - `node --test web/tests/parity.test.js`: 2/2 passing (`maxFeatureDiff=1.74e-5`, `maxProbDiff=3.59e-7`, 100% class & debouncer agreement).
 
+## Part 18: Browser App (`web/`)
+- Added `web/index.html`, `web/css/style.css`, `web/js/app.js`, `web/model/hand_landmarker.task`, and `web/tests/app_logic.test.js`.
+- `node --test web/tests/parity.test.js web/tests/app_logic.test.js`: 5/5 passing.
+- Live browser DOM, MediaPipe `HandLandmarker`, `getUserMedia`, and `speechSynthesis` behavior are **UNVERIFIED** (no browser launched).
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
