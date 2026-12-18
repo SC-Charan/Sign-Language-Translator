@@ -12,6 +12,8 @@ WEB_APP_PATH = os.path.join(BASE_DIR, "web", "js", "app.js")
 
 class TestDeployConfig(unittest.TestCase):
     def _assert_vercel_headers(self, cfg):
+        self.assertIn("framework", cfg)
+        self.assertIsNone(cfg.get("framework"))
         self.assertIsNone(cfg.get("buildCommand"))
         self.assertTrue(cfg.get("cleanUrls"))
 
