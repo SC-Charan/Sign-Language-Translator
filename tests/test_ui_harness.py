@@ -80,8 +80,58 @@ class TestUIHarness(unittest.TestCase):
                 app.update()
                 time.sleep(0.02)
             self.assertTrue(app.running)
-            self.assertIsNotNone(app.textbox)
-            self.assertIsNotNone(app.gauge_canvas)
+            for attr in (
+                "textbox", "gauge_canvas", "conf_bar", "sb_cam_lbl",
+                "sb_model_lbl", "sb_tts_lbl", "shortcut_hint", "error_banner",
+            ):
+                self.assertIsNotNone(getattr(app, attr))
+        finally:
+            app._quit()
+
+    def test_update_prediction_display_updates_letter_and_confidence(self):
+        app = app_mod.App(engine=StubEngine(), camera_factory=lambda idx: FakeCamera())
+        try:
+            app.withdraw()
+            app.update_prediction_display(
+                "K", 0.88, 0.5, "Index & middle up",
+                top3=[("K", 0.88), ("V", 0.08), ("U", 0.04)],
+            )
+            self.assertEqual(app.gauge_canvas.itemcget(app.gauge_letter, "text"), "K")
+            self.assertEqual(app.conf_lbl.cget("text"), "88 %")
+            self.assertEqual(app.hint_lbl.cget("text"), "Index & middle up")
+        finally:
+            app._quit()
+
+    def test_buffer_actions_bksp_clear_speak(self):
+        app = app_mod.App(engine=StubEngine(), camera_factory=lambda idx: FakeCamera())
+        try:
+            app.withdraw()
+            app.textbox.insert("insert", "AB")
+            app.current_word = "ab"
+            app._bksp()
+            self.assertEqual(app.textbox.get("1.0", "end-1c"), "A")
+            self.assertEqual(app.current_word, "a")
+
+            with patch.object(app_mod.TTS, "speak") as mock_speak:
+                app._speak()
+                mock_speak.assert_called_once_with("A")
+
+            app._clear()
+            self.assertEqual(app.textbox.get("1.0", "end-1c"), "")
+            self.assertEqual(app.current_word, "")
+        finally:
+            app._quit()
+
+    def test_error_banner_and_status_bar_update_on_failure(self):
+        app = app_mod.App(engine=StubEngine(), camera_factory=lambda idx: FakeCamera())
+        try:
+            app.withdraw()
+            app._show_error_banner("Webcam not found")
+            app.update_status(cam_state="ERROR", model_ready=False, platform="linux")
+            self.assertIn("Webcam not found", app.error_banner.cget("text"))
+            self.assertEqual(app.sb_cam_lbl.cget("text"), "CAM: ERROR")
+            self.assertEqual(app.sb_model_lbl.cget("text"), "MODEL: MISSING")
+            self.assertEqual(app.sb_tts_lbl.cget("text"), "TTS: Disabled (linux)")
         finally:
             app._quit()
 

@@ -103,8 +103,8 @@ class App(ctk.CTk):
         self.debouncer = Debouncer(window=9, min_votes=5)
 
         self.title(f"Sign Language Translator Studio v{self.VERSION}  ·  KMEC")
-        self.geometry("1600x960")
-        self.minsize(1240, 780)
+        self.geometry("1360x820")
+        self.minsize(1160, 740)
         self.configure(fg_color=C.BG_APP)
 
         # Camera & worker state
@@ -214,6 +214,26 @@ class App(ctk.CTk):
         self.body = ctk.CTkFrame(self, fg_color="transparent")
         self.body.pack(fill="both", expand=True)
 
+        # Bottom Status Bar (Camera, Model, Platform/TTS)
+        self.status_bar = ctk.CTkFrame(
+            self, fg_color=C.BG_NAV, height=28, corner_radius=0,
+            border_width=1, border_color=C.BG_BORDER,
+        )
+        self.status_bar.pack(side="bottom", fill="x")
+        self.status_bar.pack_propagate(False)
+        self.sb_cam_lbl = ctk.CTkLabel(
+            self.status_bar, text="CAM: LOADING", font=("Consolas", 10, "bold"), text_color=C.TEXT_MID,
+        )
+        self.sb_cam_lbl.pack(side="left", padx=(16, 18))
+        self.sb_model_lbl = ctk.CTkLabel(
+            self.status_bar, text="MODEL: CHECKING", font=("Consolas", 10, "bold"), text_color=C.TEXT_MID,
+        )
+        self.sb_model_lbl.pack(side="left", padx=(0, 18))
+        self.sb_tts_lbl = ctk.CTkLabel(
+            self.status_bar, text="TTS: CHECKING", font=("Consolas", 10, "bold"), text_color=C.TEXT_MID,
+        )
+        self.sb_tts_lbl.pack(side="right", padx=16)
+
         # Shared Camera Workspace (used by Translator & Practice)
         self.cam_workspace = ctk.CTkFrame(self.body, fg_color="transparent")
         self._build_camera_pane(self.cam_workspace)
@@ -234,6 +254,7 @@ class App(ctk.CTk):
         self._build_settings_view(self.settings_view)
 
         self._switch_tab("translator")
+        self.update_status(cam_state="LOADING", model_ready=bool(self.engine.ready))
 
     def _switch_tab(self, key: str):
         self.active_tab = key
@@ -348,33 +369,39 @@ class App(ctk.CTk):
                                      font=("Consolas", 11, "bold"), text_color=C.TEXT_LO)
         self.conf_lbl.pack(side="right")
 
-        # Canvas Circular Confidence Gauge + Giant Letter
+        # Canvas Circular Confidence Gauge + Giant Letter + Confidence Bar
         self.gauge_canvas = tk.Canvas(
-            sc, width=152, height=152, bg=C.BG_CARD, highlightthickness=0, bd=0,
+            sc, width=124, height=124, bg=C.BG_CARD, highlightthickness=0, bd=0,
         )
         self.gauge_canvas.pack(pady=(2, 2))
         self.gauge_bg_arc = self.gauge_canvas.create_oval(
-            12, 12, 140, 140, outline="#162033", width=7,
+            10, 10, 114, 114, outline="#162033", width=6,
         )
         self.gauge_fg_arc = self.gauge_canvas.create_arc(
-            12, 12, 140, 140, start=90, extent=0, style="arc",
-            outline=C.ACCENT, width=7,
+            10, 10, 114, 114, start=90, extent=0, style="arc",
+            outline=C.ACCENT, width=6,
         )
         self.gauge_letter = self.gauge_canvas.create_text(
-            76, 76, text="?", fill=C.TEXT_LO, font=("Inter", 60, "bold"),
+            62, 62, text="?", fill=C.TEXT_LO, font=("Inter", 50, "bold"),
         )
+
+        self.conf_bar = ctk.CTkProgressBar(
+            sc, height=6, fg_color="#06080f", progress_color=C.ACCENT, corner_radius=3,
+        )
+        self.conf_bar.set(0)
+        self.conf_bar.pack(fill="x", padx=24, pady=(2, 4))
 
         self.hint_lbl = ctk.CTkLabel(
             sc, text="Show a hand sign to begin",
             font=("Inter", 11), text_color=C.TEXT_MID,
         )
-        self.hint_lbl.pack(pady=(0, 6))
+        self.hint_lbl.pack(pady=(0, 4))
 
         self.hold_bar = ctk.CTkProgressBar(
             sc, height=7, fg_color="#06080f", progress_color=C.ACCENT, corner_radius=4,
         )
         self.hold_bar.set(0)
-        self.hold_bar.pack(fill="x", padx=24, pady=(0, 10))
+        self.hold_bar.pack(fill="x", padx=24, pady=(0, 8))
 
         # Top-3 Probability Spectrum
         spec = ctk.CTkFrame(sc, fg_color="transparent")
@@ -411,38 +438,45 @@ class App(ctk.CTk):
 
         ctk.CTkLabel(tc, text="SUGGESTIONS", font=("Consolas", 9, "bold"),
                      text_color=C.TEXT_LO).pack(anchor="w", padx=18)
-        self.sug_strip = ctk.CTkFrame(tc, fg_color="transparent", height=32)
-        self.sug_strip.pack(fill="x", padx=14, pady=(2, 4))
+        self.sug_strip = ctk.CTkFrame(tc, fg_color="transparent", height=26)
+        self.sug_strip.pack(fill="x", padx=14, pady=(2, 2))
 
-        ctk.CTkLabel(tc, text="RECENT SIGNS", font=("Consolas", 9, "bold"),
+        ctk.CTkLabel(tc, text="RECENT SIGNS", font=("Consolas", 10, "bold"),
                      text_color=C.TEXT_LO).pack(anchor="w", padx=18)
-        self.hist_strip = ctk.CTkFrame(tc, fg_color="transparent", height=30)
-        self.hist_strip.pack(fill="x", padx=14, pady=(2, 6))
+        self.hist_strip = ctk.CTkFrame(tc, fg_color="transparent", height=26)
+        self.hist_strip.pack(fill="x", padx=14, pady=(2, 4))
 
         self.textbox = ctk.CTkTextbox(
-            tc, font=("Inter", 26, "bold"), fg_color=C.BG_INPUT,
+            tc, font=("Inter", 22, "bold"), fg_color=C.BG_INPUT,
             text_color=C.ACCENT, corner_radius=12, border_width=1,
-            border_color=C.BG_BORDER, wrap="word",
+            border_color=C.BG_BORDER, wrap="word", height=96,
             scrollbar_button_color=C.BG_BORDER,
         )
-        self.textbox.pack(fill="both", expand=True, padx=14, pady=(0, 10))
+        self.textbox.pack(fill="both", expand=True, padx=14, pady=(0, 6))
 
         br = ctk.CTkFrame(tc, fg_color="transparent")
-        br.pack(fill="x", padx=14, pady=(0, 14))
+        br.pack(fill="x", padx=14, pady=(0, 4))
 
-        def _btn(text, cmd, fg, tc_=None, w=76):
+        def _btn(text, cmd, fg, tc_=None, w=74):
             return ctk.CTkButton(
-                br, text=text, width=w, height=34, corner_radius=9,
+                br, text=text, width=w, height=32, corner_radius=9,
                 fg_color=fg, hover_color=C.BG_BORDER,
                 font=("Inter", 10, "bold"), text_color=tc_ or C.TEXT_HI, command=cmd,
             )
 
-        _btn("SPACE ␣",   self._space,  C.BG_CARD2).pack(side="left", padx=3)
-        _btn("DELETE ⌫",  self._bksp,   C.BG_CARD2).pack(side="left", padx=3)
-        _btn("SPEAK 🔊",  self._speak,  C.ACCENT, "#000").pack(side="left", padx=3)
-        _btn("COPY 📋",   self._copy,   C.BLUE).pack(side="left", padx=3)
-        _btn("EXPORT 💾", self._export, C.PURPLE).pack(side="left", padx=3)
-        _btn("CLEAR",     self._clear,  C.RED).pack(side="right", padx=3)
+        _btn("SPACE ␣",   self._space,  C.BG_CARD2).pack(side="left", padx=2)
+        _btn("DELETE ⌫",  self._bksp,   C.BG_CARD2).pack(side="left", padx=2)
+        _btn("SPEAK 🔊",  self._speak,  C.ACCENT, "#000").pack(side="left", padx=2)
+        _btn("COPY 📋",   self._copy,   C.BLUE).pack(side="left", padx=2)
+        _btn("EXPORT 💾", self._export, C.PURPLE).pack(side="left", padx=2)
+        _btn("CLEAR",     self._clear,  C.RED).pack(side="right", padx=2)
+
+        self.shortcut_hint = ctk.CTkLabel(
+            tc,
+            text="Shortcuts: Space = space · Backspace = delete · Enter = speak · Tab = copy · Esc = clear",
+            font=("Consolas", 10), text_color=C.TEXT_MID,
+        )
+        self.shortcut_hint.pack(anchor="w", padx=16, pady=(0, 8))
 
     # ════════════════════════════════════════════════════════════
     #  VIEW 2: PRACTICE MODE PANEL
@@ -746,6 +780,7 @@ class App(ctk.CTk):
     def _toggle_pause(self):
         self.paused = not self.paused
         self.pause_btn.configure(text="▶  RESUME" if self.paused else "⏸  PAUSE")
+        self.update_status(cam_state="PAUSED" if self.paused else "LIVE")
 
     def _toggle_mirror(self):
         self.mirror = self.mirror_chk.get() == 1
@@ -885,6 +920,59 @@ class App(ctk.CTk):
     # ════════════════════════════════════════════════════════════
     #  CAMERA & INFERENCE LOOP
     # ════════════════════════════════════════════════════════════
+    def update_status(self, cam_state: str = None, model_ready: bool = None, platform: str = None):
+        """Update bottom status bar indicators for camera, model, and TTS platform."""
+        if cam_state is not None:
+            cam_colors = {"LIVE": C.GREEN, "PAUSED": C.AMBER, "ERROR": C.RED, "LOADING": C.TEXT_MID}
+            self.sb_cam_lbl.configure(
+                text=f"CAM: {cam_state}",
+                text_color=cam_colors.get(cam_state, C.TEXT_MID),
+            )
+        if model_ready is not None:
+            self.sb_model_lbl.configure(
+                text="MODEL: READY" if model_ready else "MODEL: MISSING",
+                text_color=C.GREEN if model_ready else C.RED,
+            )
+        plat = sys.platform if platform is None else platform
+        if plat == "win32":
+            self.sb_tts_lbl.configure(text="TTS: Windows SAPI (win32)", text_color=C.ACCENT)
+        else:
+            self.sb_tts_lbl.configure(text=f"TTS: Disabled ({plat})", text_color=C.TEXT_LO)
+
+    def update_prediction_display(self, disp_char, conf: float, prog: float, note: str, top3=None):
+        """Update active sign letter, confidence percentage/bar, hold progress, and top-3 spectrum."""
+        ec = max(0.0, min(1.0, float(conf or 0.0)))
+        col = C.GREEN if ec >= C.CONF_GREEN else C.AMBER if ec >= C.CONF_AMBER else C.RED
+        self.conf_lbl.configure(
+            text=f"{int(ec * 100)} %" if ec > 0.02 else "-- %",
+            text_color=col if ec > 0.02 else C.TEXT_LO,
+        )
+        self.conf_bar.set(ec)
+        self.conf_bar.configure(progress_color=col if ec > 0.02 else C.TEXT_LO)
+
+        if top3 and len(top3) == 3:
+            for i, (c, p) in enumerate(top3):
+                lbl, bar, pct = self.spec_rows[i]
+                lbl.configure(text=f"#{i+1}  {c}", text_color=C.ACCENT if i == 0 else C.TEXT_MID)
+                bar.set(p)
+                pct.configure(text=f"{int(p * 100)}%")
+        elif top3 is not None:
+            for lbl, bar, pct in self.spec_rows:
+                lbl.configure(text="# --", text_color=C.TEXT_LO)
+                bar.set(0)
+                pct.configure(text="0%")
+
+        if disp_char:
+            self.gauge_canvas.itemconfig(self.gauge_letter, text=disp_char, fill=col)
+            self.gauge_canvas.itemconfig(self.gauge_fg_arc, extent=-int(360 * max(0.02, ec)), outline=col)
+        else:
+            self.gauge_canvas.itemconfig(self.gauge_letter, text="?", fill=C.TEXT_LO)
+            self.gauge_canvas.itemconfig(self.gauge_fg_arc, extent=0)
+
+        self.hint_lbl.configure(text=note)
+        self.hold_bar.set(prog)
+        self.hold_bar.configure(progress_color=C.GREEN if prog < 0.75 else C.AMBER if prog < 0.90 else C.TEXT_HI)
+
     def _show_error_banner(self, msg: str):
         logger.error(msg)
         self.error_banner.configure(text=f"⚠  {msg}")
@@ -897,6 +985,7 @@ class App(ctk.CTk):
         if startup_err:
             self._show_error_banner(startup_err)
             self.nav_status.configure(text="● ENGINE ERROR", text_color=C.RED)
+            self.update_status(cam_state="ERROR", model_ready=False)
             return
         self.cap = self._camera_factory(self.cam_idx)
         if not self.cap.isOpened():
@@ -904,11 +993,13 @@ class App(ctk.CTk):
                 "Webcam not found or busy — connect a camera, close other apps using it, or click SWITCH CAM."
             )
             self.nav_status.configure(text="● CAM ERROR", text_color=C.RED)
+            self.update_status(cam_state="ERROR", model_ready=True)
             return
         for _ in range(3):
             self.cap.read()
         self.running = True
         self.paused = False
+        self.update_status(cam_state="LIVE", model_ready=True)
         threading.Thread(target=self._worker, daemon=True).start()
         self._tick_timer()
         self._ui_loop()
@@ -1043,23 +1134,6 @@ class App(ctk.CTk):
                     self._toast("Auto-space inserted", C.TEXT_MID, 900)
 
             self.ema_conf = (0.55 * self.ema_conf + 0.45 * conf) if (conf and conf > 0) else max(0.0, self.ema_conf * 0.88)
-            ec = self.ema_conf
-            col = C.GREEN if ec >= C.CONF_GREEN else C.AMBER if ec >= C.CONF_AMBER else C.RED
-            self.conf_lbl.configure(text=f"{int(ec*100)} %" if ec > 0.02 else "-- %",
-                                    text_color=col if ec > 0.02 else C.TEXT_LO)
-
-            # Spectrum bars
-            if top3 and len(top3) == 3:
-                for i, (c, p) in enumerate(top3):
-                    lbl, bar, pct = self.spec_rows[i]
-                    lbl.configure(text=f"#{i+1}  {c}", text_color=C.ACCENT if i == 0 else C.TEXT_MID)
-                    bar.set(p)
-                    pct.configure(text=f"{int(p*100)}%")
-            else:
-                for lbl, bar, pct in self.spec_rows:
-                    lbl.configure(text="# --", text_color=C.TEXT_LO)
-                    bar.set(0)
-                    pct.configure(text="0%")
 
             # Debounce + Confidence Gate
             disp_char, prog, committed_char, note = self.debouncer.update(
@@ -1072,18 +1146,8 @@ class App(ctk.CTk):
             )
             self.hold_progress = prog
 
-            # Update Circular Gauge & Active Sign card
-            if disp_char:
-                lcol = C.GREEN if (conf or 0) >= C.CONF_GREEN else C.AMBER if (conf or 0) >= C.CONF_AMBER else C.RED
-                self.gauge_canvas.itemconfig(self.gauge_letter, text=disp_char, fill=lcol)
-                self.gauge_canvas.itemconfig(self.gauge_fg_arc, extent=-int(360 * max(0.02, ec)), outline=lcol)
-            else:
-                self.gauge_canvas.itemconfig(self.gauge_letter, text="?", fill=C.TEXT_LO)
-                self.gauge_canvas.itemconfig(self.gauge_fg_arc, extent=0)
-
-            self.hint_lbl.configure(text=note)
-            self.hold_bar.set(prog)
-            self.hold_bar.configure(progress_color=C.GREEN if prog < 0.75 else C.AMBER if prog < 0.90 else C.TEXT_HI)
+            # Update Circular Gauge, Confidence Bar, Spectrum & Active Sign card
+            self.update_prediction_display(disp_char, self.ema_conf, prog, note, top3=top3 or [])
 
             # Route committed letter based on active view
             if committed_char:
