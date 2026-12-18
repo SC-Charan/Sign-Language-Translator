@@ -17,7 +17,7 @@ from backend import Debouncer
 from feature_extractor import extract_biomechanical_features
 
 DATA_PATH = os.path.join(BASE_DIR, "data.pickle")
-MODEL_V2_PATH = os.path.join(BASE_DIR, "model_v3.p")
+MODEL_V2_PATH = os.path.join(BASE_DIR, "model_v4.p")
 FIXTURE_PATH = os.path.join(BASE_DIR, "tests", "fixtures", "parity.json")
 
 

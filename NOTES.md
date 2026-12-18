@@ -127,6 +127,15 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - **Decision**: Because all training (`train_model.py`, `train_model_v2.py`, `scripts/train_model_v3.py`) used `frame_w=1, frame_h=1` (1:1), switched inference to `1:1` by default behind `USE_TRUE_ASPECT = False` in `backend.py` (`SignEngine.USE_TRUE_ASPECT = False`) and `web/js/app.js` (`export const USE_TRUE_ASPECT = false` + `getInferenceDimensions(w, h)`).
 - **Resulting accuracy across camera sizes (flat by construction)**: `orig_held_out = 98.94%`, `ext_held_out_20 = 96.80%` for `1:1`, `640x480`, `1280x720`, and `720x1280` (`maxDiff = 0` in JS pipeline test).
 
+## Part 26: Aspect-Ratio-Augmented `model_v4` (`scripts/train_model_v4.py`, `results/metrics_v4.json`)
+- Trained `model_v4.p` (`MLPClassifier(128,64)+StandardScaler`, `SEED=42`, `405,528` bytes exported JSON / `396.0 KB`) with random aspect-ratio augmentation `{1:1, 4:3, 3:4, 16:9, 9:16}` + jitter/rotation on training set only.
+- **v3 vs v4 by aspect ratio**:
+  - `1:1`: v3 `98.94%` orig (`98.94%` F1, weak `I` 0.9664) / `96.80%` ext (`96.79%` F1, weak `A` 0.7826) | v4 `99.00%` orig (`99.00%` F1, weak `I` 0.9697) / `96.53%` ext (`96.62%` F1, weak `A` 0.8462)
+  - `4:3`: v3 `98.44%` orig / `95.20%` ext | v4 `98.94%` orig (`98.94%` F1, weak `I` 0.9764) / `96.53%` ext (`96.62%` F1, weak `T` 0.8750)
+  - `16:9`: v3 `95.58%` orig / `88.53%` ext | v4 `98.75%` orig (`98.75%` F1, weak `I` 0.9697) / `94.93%` ext (`95.15%` F1, weak `X` 0.8261)
+  - `9:16`: v3 `94.78%` orig / `86.40%` ext | v4 `98.11%` orig (`98.11%` F1, weak `U` 0.9220) / `94.13%` ext (`94.41%` F1, weak `R` 0.7500)
+- **Promotion**: `v4` worst-ratio (`94.13%`) > `v3` worst-ratio (`86.40%`), and `1:1` is within `0.3` pts (`+0.06` orig, `-0.27` ext) → promoted to `web/model/model.json`. Kept `USE_TRUE_ASPECT = false` (1:1 inference) because `1:1` still gives the highest accuracy (`99.00%` / `96.53%`), though `v4` also makes `USE_TRUE_ASPECT = true` viable if enabled later.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
