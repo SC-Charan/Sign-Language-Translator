@@ -62,3 +62,23 @@ test("JS Debouncer matches Python Debouncer on scripted sequence", () => {
     assert.equal(res.note, step.expected.note, `step ${i} note`);
   }
 });
+
+test("JS app passes videoWidth/videoHeight and measures aspect-ratio feature diffs vs 1:1", () => {
+  const appSrc = fs.readFileSync(path.join(rootDir, "web", "js", "app.js"), "utf8");
+  assert.match(appSrc, /extractBiomechanicalFeatures\(lm,\s*w,\s*h,\s*false,\s*featureBuf\)/);
+
+  const lms = fixtures.feature_cases[0].landmarks;
+  const f11 = extractBiomechanicalFeatures(lms, 1, 1, false);
+  for (const [label, fw, fh] of [["640x480", 640, 480], ["1280x720", 1280, 720], ["720x1280", 720, 1280]]) {
+    const fr = extractBiomechanicalFeatures(lms, fw, fh, false);
+    let maxDiff = 0;
+    let sumAbs = 0;
+    for (let i = 0; i < 70; i++) {
+      const d = Math.abs(fr[i] - f11[i]);
+      if (d > maxDiff) maxDiff = d;
+      sumAbs += d;
+    }
+    console.log(`Aspect ${label} vs 1:1 -> meanAbsDiff=${(sumAbs / 70).toFixed(4)}, maxDiff=${maxDiff.toFixed(4)}`);
+    assert.ok(maxDiff > 0, `Expected non-zero aspect difference for ${label}`);
+  }
+});

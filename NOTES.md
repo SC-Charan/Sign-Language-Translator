@@ -90,6 +90,22 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - Confirmed `web/js/app.js` pins `MEDIAPIPE_VERSION = "0.10.14"` (exact version matching `requirements.txt` `mediapipe>=0.10.14`) and CSP matches `https://cdn.jsdelivr.net` + `'wasm-unsafe-eval'`.
 - Added `tests/test_deploy_config.py` (2/2 passing).
 
+## Part 21: Handedness, Mirror & Aspect-Ratio Audit
+| Aspect | Desktop (`app.py` + `backend.py`) | Web (`web/js/app.js`) | Match? |
+|:---|:---|:---|:---|
+| Handedness label used | Ignored (`res.hand_landmarks[0]`) | Ignored (`res.landmarks[0]`) | Yes |
+| Video mirrored for display | `cv2.flip(frame, 1)` when `mirror=True` | CSS `scaleX(-1)` when `mirrorChk.checked` | Yes |
+| Landmarks flipped before feature extraction | `mirror=False` (raw unflipped frame) | `mirror=false` (raw `<video>` pixels) | Yes |
+| `frameW` / `frameH` passed | `w, h = frame.shape[:2]` | `w = videoWidth || 640, h = videoHeight || 480` | Yes |
+
+- **Mirror convention evidence**: For letter `L`, `data.pickle` (`n=1000`) has `mean(thumb4.x - idx5.x) = -0.1765` (`3.7% > 0`, unmirrored right-hand dominant), while `external_data` (`n=84`) has `+0.0097` (`54.8% > 0`, mixed left/right & mirrored/unmirrored). Because `model_v3` trains on both `mirror=False` and `mirror=True`, `mirror=false` at inference with CSS display mirroring matches training and desktop.
+- **Aspect-ratio sensitivity (`model_v3.p`)**:
+  - `1:1 (1x1)`: orig `98.94%`, ext 20% `96.80%`
+  - `4:3 (640x480)`: orig `98.44%`, ext 20% `95.20%`
+  - `16:9 (1280x720)`: orig `95.58%`, ext 20% `88.53%`
+  - `9:16 (720x1280)`: orig `94.78%`, ext 20% `86.40%`
+  - Variation exceeds 3 pts (`4.16` pts orig, `10.40` pts ext). **Recommendation**: add aspect-ratio augmentation (`4:3`, `16:9`, `9:16`, `1:1`) in future training runs.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

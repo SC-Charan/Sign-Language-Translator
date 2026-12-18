@@ -31,6 +31,38 @@ def build_fixtures() -> dict:
     indices = rng.choice(len(raw_data), size=55, replace=False)
 
     feature_cases = []
+    # Explicit left/right + mirror=False/True + aspect-ratio cases
+    sample0 = raw_data[0]
+    xs0 = sample0[0:42:2]
+    ys0 = sample0[1:42:2]
+    explicit_configs = [
+        (False, 640, 480, 1.0, 0.0, 0.0),
+        (True, 640, 480, 1.0, 0.0, 0.0),
+        (False, 1280, 720, 1.0, 0.0, 0.0),
+        (True, 1280, 720, 1.0, 0.0, 0.0),
+        (False, 720, 1280, 1.0, 0.0, 0.0),
+        (True, 720, 1280, 1.0, 0.0, 0.0),
+    ]
+    for cfg_idx, (mirror, frame_w, frame_h, scale, dx, dy) in enumerate(explicit_configs):
+        lms = [
+            SimpleNamespace(x=float(xs0[i] * scale + dx), y=float(ys0[i] * scale + dy), z=0.0)
+            for i in range(21)
+        ]
+        feats = extract_biomechanical_features(lms, frame_w=frame_w, frame_h=frame_h, mirror=mirror)
+        probs = model_v2.predict_proba(feats)[0]
+        pred_cls = str(model_v2.classes_[int(np.argmax(probs))])
+        feature_cases.append({
+            "id": int(cfg_idx),
+            "frame_w": frame_w,
+            "frame_h": frame_h,
+            "mirror": mirror,
+            "landmarks": [[float(l.x), float(l.y), float(l.z)] for l in lms],
+            "features": [float(v) for v in feats[0]],
+            "predicted_class": pred_cls,
+            "probabilities": [float(p) for p in probs],
+        })
+
+    offset = len(explicit_configs)
     for idx_pos, idx in enumerate(indices):
         sample = raw_data[int(idx)]
         xs = sample[0:42:2]
@@ -50,7 +82,7 @@ def build_fixtures() -> dict:
         pred_cls = str(model_v2.classes_[int(np.argmax(probs))])
 
         feature_cases.append({
-            "id": int(idx_pos),
+            "id": int(offset + idx_pos),
             "frame_w": frame_w,
             "frame_h": frame_h,
             "mirror": mirror,
