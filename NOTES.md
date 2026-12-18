@@ -21,6 +21,8 @@ Prioritized audit task list (privacy, honest accuracy, and reproducibility first
 6. [x] Remove or archive broken and legacy duplicate scripts (`Data Collection.py`, `Dataset creation.py`, `Model testing.py`, `Training model.py`, `gui using tkinter`, `create_dummy_model.py`).
 7. [x] Add unit tests in `tests/` for `feature_extractor.py` (70-dim output and invariance) and `backend.py` (`Debouncer`).
 
+Audit & Handoff: Verified `model.p` provenance (`SHA256` matches `model_leakfree.p`), ran branch audit (7/7 tests passing, 54 `.py` files compile), and added `PR_DESCRIPTION.md`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
