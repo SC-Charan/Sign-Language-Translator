@@ -129,20 +129,30 @@ python -m unittest
 
 ![Sign Language Studio UI](docs/screenshots/after.png)
 
+### 6. Browser / Web Version (`web/`)
+
+A zero-build, 100% client-side static web version lives in `web/` (webcam via `getUserMedia`, MediaPipe `HandLandmarker` via pinned CDN, plain-JS `MLPClassifier(128,64)` from `web/model/model.json`, and Web Speech API TTS — video never leaves your device).
+
+- Run JS parity & logic tests:
+  ```bash
+  node --test web/tests/parity.test.js web/tests/app_logic.test.js
+  ```
+- Deploy to Vercel using `vercel.json` and [DEPLOY.md](DEPLOY.md).
+
 ---
 
 ## 📊 Model Performance
 
 | Metric | Value |
 |:---|:---|
-| **Model** | ExtraTreesClassifier (120 trees) |
+| **Desktop Model (`model.p`)** | ExtraTreesClassifier (120 trees) · **98.81%** held-out accuracy (Macro F1: **98.80%**) |
+| **Compact Web Model (`model_v2.p` / `web/model/model.json`)** | MLPClassifier (128, 64) + StandardScaler · **98.92%** held-out accuracy (Macro F1: **98.92%**, **396.3 KB**) |
 | **Feature Dimensions** | 70 biomechanical invariants |
-| **Dataset** | 24,000 raw samples (split 85/15: 20,400 train → 40,800 with mirror augmentation; 3,600 unaugmented held-out test) |
+| **Dataset** | 24,000 raw samples (split 85/15: 20,400 train → 40,800/61,200 augmented train; 3,600 unaugmented held-out test) |
 | **Classes** | 24 ASL letters (A–Y, excluding dynamic J & Z) |
-| **Held-Out Test Accuracy (offline dataset)** | **98.81%** (stratified 85/15 split before augmentation; Macro F1: **98.80%**) |
 | **Inference Latency** | ~12–25 ms per frame on standard CPU |
 
-> **Limitation:** `data.pickle` contains no person, session, or source-file IDs, so a random stratified split was used and can still contain near-duplicate frames from the same person or session. Live webcam performance in different lighting or with other people has not been measured.
+> **Limitation:** `data.pickle` contains no person, session, or source-file IDs, so a grouped split was not possible and the stratified random split may still contain near-duplicate consecutive frames from the same person or session (making `98.81%` / `98.92%` potentially optimistic). Live webcam performance in different lighting or with other people has not been measured.
 
 To retrain from scratch:
 ```bash

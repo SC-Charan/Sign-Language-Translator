@@ -31,6 +31,14 @@ This branch cleans up repository hygiene and licensing, fixes a train/test mirro
   - Added `FakeCamera` & `StubEngine` UI test harness (`tests/test_ui_harness.py`) and captured `docs/screenshots/before.png` and `docs/screenshots/after.png`.
   - Refined `app.py` default geometry (`1280x740`, `minsize` `1100x680`), added `conf_bar` confidence indicator, `shortcut_hint` line, bottom `status_bar` (`CAM`, `MODEL`, `TTS`), and extracted `update_status()` and `update_prediction_display()`.
   - Added 4 UI unit tests (widget existence, `update_prediction_display()`, buffer `Bksp`/`Clear`/`Speak` with mocked TTS, error banner & status bar updates).
+- **Stage A — Evaluation, Compact Model & Robustness (`2297331`, `ba51b2b`, `d120714`)**:
+  - **Part 14 (`2297331`)**: Added `scripts/evaluate_model.py`, `results/eval_report.json`, and `results/confusion_matrix.png` (documented that `data.pickle` lacks group metadata so `98.81%` may be optimistic).
+  - **Part 15 (`ba51b2b`)**: Added `train_model_v2.py`, trained `MLPClassifier(128,64)+StandardScaler` (`98.92%` acc, `98.92%` macro F1, `396.3 KB`), saved `model_v2.p` + `web/model/model.json` + `results/metrics_v2.json`, and added `tests/test_model_export.py` (500-sample parity).
+  - **Part 16 (`d120714`)**: Added flag-controlled `LandmarkSmoother` (`SMOOTH_LANDMARKS = False` default) in `backend.py` and `tests/test_robustness.py`.
+- **Stage B — Static Browser App & Vercel Readiness (`f9d1bc6`, `a0215fa`, plus Vercel config)**:
+  - **Part 17 (`f9d1bc6`)**: Ported `feature_extractor.py`, `model_v2` forward pass, and `Debouncer` to `web/js/`, added `scripts/gen_parity_fixtures.py`, `tests/fixtures/parity.json`, `tests/test_parity_fixtures.py`, and `web/tests/parity.test.js` (`maxFeatureDiff=1.74e-5`, `maxProbDiff=3.59e-7`).
+  - **Part 18 (`a0215fa`)**: Built static browser app (`web/index.html`, `web/css/style.css`, `web/js/app.js`, `web/model/hand_landmarker.task`) and `web/tests/app_logic.test.js` (5/5 Node tests passing).
+  - **Part 19**: Added `vercel.json`, `DEPLOY.md`, `web/robots.txt`, `web/favicon.svg`, and updated `README.md` / `PR_DESCRIPTION.md`.
 
 ## How to Run the Tests
 

@@ -1,0 +1,33 @@
+# Deploying Sign Language Studio (Web) to Vercel
+
+`vercel.json` lives at the repository root and configures Vercel to serve the static `web/` directory with no build step, `cleanUrls`, `Permissions-Policy: camera=(self)`, a strict `Content-Security-Policy`, and immutable caching for `/model/*`.
+
+## 1. Connect & Configure on Vercel
+
+1. Go to **Vercel Dashboard → Add New… → Project** and import your GitHub repository (`Sign-language-detection-main`).
+2. **Root Directory**: Leave as `.` (repo root) so Vercel reads `vercel.json`.
+3. **Framework Preset**: Select **Other**.
+4. **Build and Output Settings**:
+   - **Build Command**: Leave empty (already `""` in `vercel.json`).
+   - **Output Directory**: `web` (already set in `vercel.json`).
+5. **Production Branch**: Deploy `main` after merging `cleanup` into `main` (or deploy `cleanup` as a preview branch first).
+6. Click **Deploy**. No environment variables or serverless functions are needed.
+
+## 2. How to Roll Back
+
+1. Open the project in **Vercel Dashboard → Deployments**.
+2. Locate the previous healthy deployment, click **⋯ → Instant Rollback** (or **Promote to Production**).
+
+## 3. Automated Checks Completed Before Deploy
+
+- `python -m unittest` (20 Python unit tests covering feature extraction, debouncer, model export parity, robustness, startup/platform guards, and UI harness).
+- `node --test web/tests/parity.test.js web/tests/app_logic.test.js` (5 Node tests verifying JS/Python feature, classifier, and debouncer parity plus buffer/shortcut/error helpers).
+- `web/` total size verified under Vercel's static limits (~8.2 MB).
+
+## 4. Owner Post-Deploy Checklist (Real Browser Required)
+
+- [ ] Open the deployed HTTPS URL and verify the browser prompts for **camera permission** (`Permissions-Policy: camera=(self)`).
+- [ ] Confirm `MODEL: READY` appears in the bottom status bar and MediaPipe HandLandmarker initializes without CSP errors in DevTools Console.
+- [ ] Hold a known ASL sign (e.g. `A`, `B`, `L`, `V`) in front of the webcam and verify the skeleton overlay, confidence bar, and committed letter in the text buffer.
+- [ ] Click **Speak** (or press `Enter`) and confirm Web Speech API audio plays (or shows a clear unsupported message if the browser lacks `speechSynthesis`).
+- [ ] Test **Mirror**, **Pause**, **Space**, **Backspace**, **Copy**, and **Clear** buttons + keyboard shortcuts, and check mobile portrait layout.

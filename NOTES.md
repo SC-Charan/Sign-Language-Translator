@@ -72,6 +72,9 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - `node --test web/tests/parity.test.js web/tests/app_logic.test.js`: 5/5 passing.
 - Live browser DOM, MediaPipe `HandLandmarker`, `getUserMedia`, and `speechSynthesis` behavior are **UNVERIFIED** (no browser launched).
 
+## Part 19: Vercel Readiness (`vercel.json`, `DEPLOY.md`)
+- Added root `vercel.json` (`outputDirectory: "web"`, `cleanUrls: true`, immutable `/model/*` cache, `no-cache` for `/index.html`, `Permissions-Policy: camera=(self)`, CSP), `web/robots.txt`, `web/favicon.svg`, and `DEPLOY.md`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
