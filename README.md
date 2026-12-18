@@ -119,6 +119,12 @@ python app.py
 python model_testing.py
 ```
 
+### 5. Run Tests
+
+```bash
+python -m unittest
+```
+
 ---
 
 ## 📊 Model Performance

@@ -19,7 +19,7 @@ Prioritized audit task list (privacy, honest accuracy, and reproducibility first
 4. [x] Add a visible UI error banner in `app.py` when `self.engine.ready` is `False` (missing `model.p` or `hand_landmarker.task`) or when the webcam fails to open.
 5. [x] Guard `backend.py` TTS (`SAPI.SpVoice`) for non-Windows platforms or document Windows-only support in `README.md`.
 6. [x] Remove or archive broken and legacy duplicate scripts (`Data Collection.py`, `Dataset creation.py`, `Model testing.py`, `Training model.py`, `gui using tkinter`, `create_dummy_model.py`).
-7. Add unit tests in `tests/` for `feature_extractor.py` (70-dim output and invariance) and `backend.py` (`Debouncer`).
+7. [x] Add unit tests in `tests/` for `feature_extractor.py` (70-dim output and invariance) and `backend.py` (`Debouncer`).
 
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
