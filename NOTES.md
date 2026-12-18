@@ -106,6 +106,15 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
   - `9:16 (720x1280)`: orig `94.78%`, ext 20% `86.40%`
   - Variation exceeds 3 pts (`4.16` pts orig, `10.40` pts ext). **Recommendation**: add aspect-ratio augmentation (`4:3`, `16:9`, `9:16`, `1:1`) in future training runs.
 
+## Part 22: Local Browser Verification (`docs/screenshots/web_desktop.png`, `docs/screenshots/web_mobile.png`)
+- Served `web/` on `http://localhost` with `vercel.json` headers and ran headless Chrome (`1280x720` and `390x844`).
+- Console output (0 CSP violations, 0 JS errors):
+  - `GL version: 3.0 (OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium))), renderer: WebKit WebGL` (`vision_wasm_internal.js`)
+  - `Graph successfully started running.` (`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js`)
+- DOM status: `sb-model: MODEL: READY`, `sb-speech: SPEECH: READY`, `error-text: ""`.
+- Fixed narrow-screen navbar wrapping in `web/css/style.css` after inspecting `web_mobile.png` (previously `Video stays on your device` clipped on `390px` width); re-captured `web_mobile.png` and `web_desktop.png` cleanly with no clipping or overlap.
+- **UNVERIFIED** in headless Chrome: `CAM: LOADING` did not transition to `CAM: LIVE` or trigger `getUserMedia` permission-denied/no-camera error banners within `--virtual-time-budget=8000`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
