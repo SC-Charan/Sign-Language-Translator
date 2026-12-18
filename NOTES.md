@@ -123,6 +123,10 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - **Training convention**: `train_model.py:45,49`, `train_model_v2.py:58,61`, and `scripts/train_model_v3.py:33,36` all call `extract_biomechanical_features(lms, frame_w=1, frame_h=1, ...)` (**1:1 square geometry**). `data_collection.py:26-27` captures `640x480` frames, and `dataset_creation.py` discards resolution when reading `asl_dataset.zip`.
 - **Desktop `w, h` order**: `backend.py:216` unpacks `h, w = frame.shape[:2]` and passes `frame_w=w, frame_h=h` at `backend.py:227`; `app.py:1033` also unpacks `h, w = frame.shape[:2]`. `feature_extractor.py:28` computes `(l.x * frame_w, l.y * frame_h)`. Therefore desktop width/height order is **correct** (not swapped). Verified with `test_opencv_shape_unpacking_order_640x480` in `tests/test_feature_extractor.py`.
 
+## Part 25: Consistent Inference Geometry (Approach A)
+- **Decision**: Because all training (`train_model.py`, `train_model_v2.py`, `scripts/train_model_v3.py`) used `frame_w=1, frame_h=1` (1:1), switched inference to `1:1` by default behind `USE_TRUE_ASPECT = False` in `backend.py` (`SignEngine.USE_TRUE_ASPECT = False`) and `web/js/app.js` (`export const USE_TRUE_ASPECT = false` + `getInferenceDimensions(w, h)`).
+- **Resulting accuracy across camera sizes (flat by construction)**: `orig_held_out = 98.94%`, `ext_held_out_20 = 96.80%` for `1:1`, `640x480`, `1280x720`, and `720x1280` (`maxDiff = 0` in JS pipeline test).
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

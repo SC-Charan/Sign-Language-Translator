@@ -8,6 +8,11 @@ import { Debouncer } from "./debouncer.js";
 
 const MEDIAPIPE_VERSION = "0.10.14";
 const MEDIAPIPE_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
+export const USE_TRUE_ASPECT = false;
+
+export function getInferenceDimensions(videoWidth, videoHeight, useTrueAspect = USE_TRUE_ASPECT) {
+  return useTrueAspect ? [videoWidth, videoHeight] : [1, 1];
+}
 
 const CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -312,7 +317,8 @@ async function initApp() {
           lastHandTime = nowMs;
           autoSpaced = false;
           const lm = res.landmarks[0];
-          const feats = extractBiomechanicalFeatures(lm, w, h, false, featureBuf);
+          const [featW, featH] = getInferenceDimensions(w, h);
+          const feats = extractBiomechanicalFeatures(lm, featW, featH, false, featureBuf);
           const pred = classifier.predict(feats);
           predChar = pred.char;
           predConf = pred.conf;

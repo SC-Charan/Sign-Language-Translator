@@ -171,14 +171,16 @@ class LandmarkSmoother:
 class SignEngine:
     """70-Feature Biomechanical Pose Classifier + Skeleton Renderer."""
     SMOOTH_LANDMARKS = False
+    USE_TRUE_ASPECT = False
 
-    def __init__(self, model_path: str, task_path: str, smooth_landmarks: bool = None):
+    def __init__(self, model_path: str, task_path: str, smooth_landmarks: bool = None, use_true_aspect: bool = None):
         self.model_path = model_path
         self.task_path = task_path
         self.model = self._load_model()
         self.detector = self._init_detector()
         self.ready = bool(self.model and self.detector)
         use_smooth = self.SMOOTH_LANDMARKS if smooth_landmarks is None else smooth_landmarks
+        self.use_true_aspect = self.USE_TRUE_ASPECT if use_true_aspect is None else use_true_aspect
         self.smoother = LandmarkSmoother(alpha=0.45, enabled=use_smooth)
 
     def _load_model(self):
@@ -224,7 +226,8 @@ class SignEngine:
             return None, 0.0, [], None, lat, None
 
         hand = self.smoother.smooth(res.hand_landmarks[0])
-        features = extract_biomechanical_features(hand, frame_w=w, frame_h=h, mirror=False)
+        feat_w, feat_h = (w, h) if self.use_true_aspect else (1, 1)
+        features = extract_biomechanical_features(hand, frame_w=feat_w, frame_h=feat_h, mirror=False)
 
         xs = [int(l.x * w) for l in hand]
         ys = [int(l.y * h) for l in hand]
