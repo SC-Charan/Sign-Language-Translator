@@ -139,6 +139,10 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 ## Part 27: Final Docs & Suite Verification
 - Updated `README.md`, `PR_DESCRIPTION.md`, `DEPLOY.md`, and `scripts/check_readme_numbers.py` for `model_v4.p` (`web/model/model.json`) vs `model.p` (desktop), random-split caveats, and `23` Python + `6` Node passing tests.
 
+## Web Redesign (PART 1): Design System
+- Added `web/css/tokens.css` (Material 3-inspired light & dark themes, 8-px grid, system-font stack, `prefers-reduced-motion`) and `web/css/components.css` (buttons, chips, cards, top bar, toggles, meters, snackbar, bottom sheet, tooltips).
+- Refactored `web/css/style.css` onto tokens and linked `tokens.css` + `components.css` in `web/index.html`.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
