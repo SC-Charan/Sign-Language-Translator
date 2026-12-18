@@ -24,6 +24,16 @@ Prioritized audit task list (privacy, honest accuracy, and reproducibility first
 Audit & Handoff: Verified `model.p` provenance (`SHA256` matches `model_leakfree.p`), ran branch audit (7/7 tests passing, 54 `.py` files compile), and added `PR_DESCRIPTION.md`.
 Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` + injectable seams in `app.py`, and added `tests/test_startup_and_platform.py`.
 
+## UI Feature Inventory (`app.py` v5.0)
+- **Window & Navbar**: 1600x960 (`minsize` 1240x780), brand title, 4 tabs (`Translator`, `Practice`, `ASL Guide`, `Settings`), live `nav_status` indicator, `error_banner` for missing model/landmarker/camera.
+- **Camera Pane (shared by Translator & Practice)**: `LIVE CAMERA FEED` header, `hand_badge` (`HAND DETECTED` / `NO HAND`), `fps_lbl`, `lat_lbl`, aspect-ratio-preserving `canvas` (corner brackets, timestamp, skeleton, bbox, hold arc, flash overlay, no-hand prompt), `PAUSE`/`RESUME` button, `SWITCH CAM` button, `Mirror` checkbox, `Auto-Space` checkbox, `time_lbl` session timer.
+- **Translator Panel**: `ACTIVE SIGN` card (`conf_lbl`, 152x152 circular `gauge_canvas` with `gauge_letter` & `gauge_fg_arc`, `hint_lbl`, `hold_bar`, 3 `spec_rows` top-3 probability bars); `TRANSLATION` card (`stat_lbl` letters/words/WPM, `sug_strip` spellcheck suggestion buttons, `hist_strip` recent 12 signs, `textbox` editable buffer, buttons: `SPACE`, `DELETE`, `SPEAK` via `TTS.speak`, `COPY` to clipboard, `EXPORT` to `sessions/session_*.json`, `CLEAR`).
+- **Practice Panel**: `GUIDED PRACTICE CHALLENGE` (`prac_score_lbl`, letter tiles `prac_tiles_frame`, `prac_prog` progress bar, `prac_target_lbl`, `prac_pose_lbl` diagram, `prac_hint_lbl`, `prac_hold_bar`, `SPEAK WORD`, `NEXT WORD`, `RESET` buttons).
+- **ASL Guide View**: 24-sign scrollable grid (`A`–`Y` excluding `J`, `Z`), `SIGN INSPECTOR` (`guide_title`, `guide_img_lbl`, `guide_hint`, `PRONOUNCE LETTER` TTS button).
+- **Settings View**: 4 persisted sliders (`hold_frames` 4–20, `min_confidence` 30–90%, `repeat_cooldown` 0.0–2.5s, `auto_space_delay` 0.6–3.0s) + `RESET DEFAULTS` button.
+- **Keyboard Shortcuts**: `<space>` (insert space), `<BackSpace>` (delete char), `<Return>` (speak), `<Escape>` (clear), `<Tab>` (copy) — guarded when typing in `textbox`.
+- **Toast Notifications**: Floating `_toast()` pill at bottom center.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
