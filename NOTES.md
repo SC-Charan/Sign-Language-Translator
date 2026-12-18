@@ -143,6 +143,9 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - Added `web/css/tokens.css` (Material 3-inspired light & dark themes, 8-px grid, system-font stack, `prefers-reduced-motion`) and `web/css/components.css` (buttons, chips, cards, top bar, toggles, meters, snackbar, bottom sheet, tooltips).
 - Refactored `web/css/style.css` onto tokens and linked `tokens.css` + `components.css` in `web/index.html`.
 
+## Web Redesign (PART 2): Landing & Layout
+- Updated `web/index.html`, `web/css/style.css`, and `web/js/app.js` with sticky top bar (inline SVG logo, theme toggle, settings button, GitHub link), hero with inline-SVG 21-landmark hand illustration, 3-card How It Works, honest Accuracy & Limits, Privacy, 24-sign ASL Guide grid (`ASL_HINTS`), and footer credits.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

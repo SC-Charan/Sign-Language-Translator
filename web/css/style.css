@@ -33,6 +33,126 @@ body {
   padding: var(--space-5) var(--space-4);
 }
 
+.hide-sm { display: inline; }
+@media (max-width: 560px) {
+  .hide-sm { display: none; }
+}
+
+.section-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.meta-text {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.9fr);
+  gap: var(--space-6);
+  align-items: center;
+  padding-top: var(--space-7);
+  padding-bottom: var(--space-5);
+}
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.hero h1 {
+  margin: 0;
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.hero-desc {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.hero-art {
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+.landmark-svg {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+}
+
+/* Info sections */
+.info-section h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-xl);
+}
+.info-section h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+.info-section p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.limits-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-3);
+}
+.guide-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.guide-letter {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  color: var(--accent);
+}
+.guide-hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.site-footer a { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding-top: var(--space-5); }
+  .grid-3 { grid-template-columns: 1fr; }
+}
+
 /* Legacy/Workspace support refactored onto tokens */
 .error-banner {
   display: flex;

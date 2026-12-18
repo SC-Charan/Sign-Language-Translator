@@ -4,7 +4,7 @@
 
 import { extractBiomechanicalFeatures } from "./features.js";
 import { loadClassifier } from "./classifier.js";
-import { Debouncer } from "./debouncer.js";
+import { ASL_HINTS, Debouncer } from "./debouncer.js";
 
 const MEDIAPIPE_VERSION = "0.10.14";
 const MEDIAPIPE_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
@@ -369,6 +369,74 @@ async function initApp() {
   boot();
 }
 
+export function getStoredTheme() {
+  try {
+    return localStorage.getItem("sls-theme");
+  } catch {
+    return null;
+  }
+}
+
+export function applyTheme(theme) {
+  if (typeof document === "undefined") return;
+  if (theme === "light" || theme === "dark") {
+    document.documentElement.setAttribute("data-theme", theme);
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+  try {
+    if (theme) localStorage.setItem("sls-theme", theme);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function initLandingChrome() {
+  const saved = getStoredTheme();
+  if (saved) applyTheme(saved);
+
+  const toggleTheme = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+    const isDark = cur ? cur === "dark" : prefersDark;
+    applyTheme(isDark ? "light" : "dark");
+  };
+
+  document.getElementById("theme-toggle")?.addEventListener("click", toggleTheme);
+  document.getElementById("sheet-theme-btn")?.addEventListener("click", toggleTheme);
+
+  const startBtn = document.getElementById("start-camera-btn");
+  startBtn?.addEventListener("click", () => {
+    document.getElementById("live-studio")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  const sheet = document.getElementById("settings-sheet");
+  const openSheet = () => sheet?.classList.remove("hidden");
+  const closeSheet = () => sheet?.classList.add("hidden");
+  document.getElementById("settings-btn")?.addEventListener("click", openSheet);
+  document.getElementById("settings-close-btn")?.addEventListener("click", closeSheet);
+  sheet?.addEventListener("click", (e) => {
+    if (e.target === sheet) closeSheet();
+  });
+
+  const guideGrid = document.getElementById("guide-grid");
+  if (guideGrid && guideGrid.children.length === 0) {
+    for (const [letter, hint] of Object.entries(ASL_HINTS)) {
+      const card = document.createElement("div");
+      card.className = "guide-card";
+      const strong = document.createElement("span");
+      strong.className = "guide-letter";
+      strong.textContent = letter;
+      const desc = document.createElement("span");
+      desc.className = "guide-hint";
+      desc.textContent = hint;
+      card.append(strong, desc);
+      guideGrid.appendChild(card);
+    }
+  }
+}
+
 if (typeof document !== "undefined") {
+  initLandingChrome();
   initApp();
 }
