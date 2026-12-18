@@ -150,6 +150,13 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - Added full camera state overlays (`loading model`, `requesting permission`, `permission denied`, `no camera`, `error with retry`, `no hand`), confidence tier text badge (`Waiting` / `High` / `Medium` / `Low confidence`), muted landmark overlay, snackbar notifications, word-suggestion chips (`getWordSuggestions`), speech toggle in settings sheet, and rate-limited `aria-live="polite"` buffer announcer.
 - Added unit tests for `getWordSuggestions` and `formatConfidenceTier` in `web/tests/app_logic.test.js`.
 
+## Web Redesign (PART 4): Polish, Accessibility & Verification
+- Fixed mobile grid track sizing (`minmax(0, 1fr)`) and `.hide-sm` button centering (`display: none !important` on `<= 640px`).
+- Captured 6 screenshots in `docs/screenshots/redesign/` (`1440x900`, `1024x768`, `390x844` in light & dark) with **0** console, CSP, or network errors.
+- Lighthouse not installed; manual contrast & focus-order check: high-contrast light (`#111827` on `#ffffff`, `#0b57d0` accent with `#ffffff` text) and dark (`#f0f6fc` on `#161b22`, `#7cacf8` accent with `#062e6f` text) meet WCAG AA; skip link -> top bar -> hero -> live controls -> guide -> footer.
+- `web/` size: `8,296,536` bytes (`7.91 MB`, < 10 MB). External URLs in `web/` HTML/CSS/JS are only credit links (`github.com`, `mediapipe.dev`, `huggingface.co`) and the pinned MediaPipe CDN in `web/js/app.js`.
+- Note on `390x844` screenshots: headless Chrome on Windows enforced a ~500px minimum outer window width, cropping the right edge of the `390px` PNG. True phone rendering remains **UNVERIFIED** on a real device.
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

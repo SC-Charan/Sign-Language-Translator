@@ -137,7 +137,11 @@ A zero-build, 100% client-side static web version lives in `web/` (webcam via `g
   ```bash
   node --test web/tests/parity.test.js web/tests/app_logic.test.js
   ```
-- Deploy to Vercel using `vercel.json` and [DEPLOY.md](DEPLOY.md).
+- Deploy to Vercel using `vercel.json` / `web/vercel.json` and [DEPLOY.md](DEPLOY.md).
+
+#### Design
+
+The web app uses a zero-build Material-3-inspired design system (`web/css/tokens.css`, `web/css/components.css`, `web/css/style.css`) with automatic light/dark themes (`prefers-color-scheme` + manual toggle saved in `localStorage`), an 8-px spacing grid, 44-px touch targets, reduced-motion support, accessible `aria-live` announcements, and a system UI font stack (no external font requests or CDNs).
 
 ---
 
@@ -203,7 +207,7 @@ python train_model.py
 ## 🙏 Credits
 
 - **External Dataset**: Landmark samples for cross-dataset evaluation and web adaptation are from [sid220/asl-now-fingerspelling](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (MIT License).
-- **Libraries**: [MediaPipe](https://mediapipe.dev/) · [pyspellchecker](https://github.com/barrust/pyspellchecker) · [OpenCV](https://opencv.org/) · [Scikit-Learn](https://scikit-learn.org/) · [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter)
+- **Libraries & Fonts**: [MediaPipe](https://mediapipe.dev/) · [pyspellchecker](https://github.com/barrust/pyspellchecker) · [OpenCV](https://opencv.org/) · [Scikit-Learn](https://scikit-learn.org/) · [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) · System UI font stack (0 external font bytes)
 
 ---
 
