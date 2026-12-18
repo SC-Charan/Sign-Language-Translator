@@ -1,0 +1,248 @@
+{
+  "date": "2026-12-18T12:51:14.012517+00:00",
+  "split_type": "stratified_random_held_out",
+  "group_split_possible": false,
+  "caveat": "data.pickle has only ['data', 'labels'] (no person/session/file IDs), so a grouped split is impossible; 98.81% may be optimistic due to near-duplicate consecutive frames.",
+  "seed": 42,
+  "test_size": 0.15,
+  "test_samples": 3600,
+  "overall_accuracy": 0.988056,
+  "overall_accuracy_pct": 98.81,
+  "macro_f1": 0.988047,
+  "macro_f1_pct": 98.8,
+  "per_class": {
+    "A": {
+      "precision": 0.980392,
+      "recall": 1.0,
+      "f1_score": 0.990099,
+      "support": 150
+    },
+    "B": {
+      "precision": 1.0,
+      "recall": 0.986667,
+      "f1_score": 0.993289,
+      "support": 150
+    },
+    "C": {
+      "precision": 0.993243,
+      "recall": 0.98,
+      "f1_score": 0.986577,
+      "support": 150
+    },
+    "D": {
+      "precision": 0.993377,
+      "recall": 1.0,
+      "f1_score": 0.996678,
+      "support": 150
+    },
+    "E": {
+      "precision": 0.986755,
+      "recall": 0.993333,
+      "f1_score": 0.990033,
+      "support": 150
+    },
+    "F": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 150
+    },
+    "G": {
+      "precision": 0.993333,
+      "recall": 0.993333,
+      "f1_score": 0.993333,
+      "support": 150
+    },
+    "H": {
+      "precision": 0.973856,
+      "recall": 0.993333,
+      "f1_score": 0.983498,
+      "support": 150
+    },
+    "I": {
+      "precision": 0.986395,
+      "recall": 0.966667,
+      "f1_score": 0.976431,
+      "support": 150
+    },
+    "K": {
+      "precision": 1.0,
+      "recall": 0.993333,
+      "f1_score": 0.996656,
+      "support": 150
+    },
+    "L": {
+      "precision": 0.986577,
+      "recall": 0.98,
+      "f1_score": 0.983278,
+      "support": 150
+    },
+    "M": {
+      "precision": 0.993377,
+      "recall": 1.0,
+      "f1_score": 0.996678,
+      "support": 150
+    },
+    "N": {
+      "precision": 0.993197,
+      "recall": 0.973333,
+      "f1_score": 0.983165,
+      "support": 150
+    },
+    "O": {
+      "precision": 0.980132,
+      "recall": 0.986667,
+      "f1_score": 0.983389,
+      "support": 150
+    },
+    "P": {
+      "precision": 0.966887,
+      "recall": 0.973333,
+      "f1_score": 0.9701,
+      "support": 150
+    },
+    "Q": {
+      "precision": 0.980132,
+      "recall": 0.986667,
+      "f1_score": 0.983389,
+      "support": 150
+    },
+    "R": {
+      "precision": 0.979592,
+      "recall": 0.96,
+      "f1_score": 0.969697,
+      "support": 150
+    },
+    "S": {
+      "precision": 0.980263,
+      "recall": 0.993333,
+      "f1_score": 0.986755,
+      "support": 150
+    },
+    "T": {
+      "precision": 0.993333,
+      "recall": 0.993333,
+      "f1_score": 0.993333,
+      "support": 150
+    },
+    "U": {
+      "precision": 0.973684,
+      "recall": 0.986667,
+      "f1_score": 0.980132,
+      "support": 150
+    },
+    "V": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "support": 150
+    },
+    "W": {
+      "precision": 0.986842,
+      "recall": 1.0,
+      "f1_score": 0.993377,
+      "support": 150
+    },
+    "X": {
+      "precision": 0.993243,
+      "recall": 0.98,
+      "f1_score": 0.986577,
+      "support": 150
+    },
+    "Y": {
+      "precision": 1.0,
+      "recall": 0.993333,
+      "f1_score": 0.996656,
+      "support": 150
+    }
+  },
+  "weakest_5_classes": [
+    {
+      "class": "R",
+      "precision": 0.979592,
+      "recall": 0.96,
+      "f1_score": 0.969697,
+      "support": 150
+    },
+    {
+      "class": "P",
+      "precision": 0.966887,
+      "recall": 0.973333,
+      "f1_score": 0.9701,
+      "support": 150
+    },
+    {
+      "class": "I",
+      "precision": 0.986395,
+      "recall": 0.966667,
+      "f1_score": 0.976431,
+      "support": 150
+    },
+    {
+      "class": "U",
+      "precision": 0.973684,
+      "recall": 0.986667,
+      "f1_score": 0.980132,
+      "support": 150
+    },
+    {
+      "class": "N",
+      "precision": 0.993197,
+      "recall": 0.973333,
+      "f1_score": 0.983165,
+      "support": 150
+    }
+  ],
+  "top_10_confused_pairs": [
+    {
+      "true": "R",
+      "predicted": "U",
+      "count": 4
+    },
+    {
+      "true": "C",
+      "predicted": "H",
+      "count": 2
+    },
+    {
+      "true": "I",
+      "predicted": "O",
+      "count": 2
+    },
+    {
+      "true": "P",
+      "predicted": "Q",
+      "count": 2
+    },
+    {
+      "true": "Q",
+      "predicted": "P",
+      "count": 2
+    },
+    {
+      "true": "X",
+      "predicted": "A",
+      "count": 2
+    },
+    {
+      "true": "B",
+      "predicted": "H",
+      "count": 1
+    },
+    {
+      "true": "B",
+      "predicted": "W",
+      "count": 1
+    },
+    {
+      "true": "C",
+      "predicted": "S",
+      "count": 1
+    },
+    {
+      "true": "E",
+      "predicted": "P",
+      "count": 1
+    }
+  ]
+}
