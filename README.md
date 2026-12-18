@@ -100,6 +100,7 @@ Neither `data.pickle` nor `model.p` is tracked in Git. `hand_landmarker.task` **
    ```bash
    python train_model.py
    ```
+   `model.p` is produced by `train_model.py` with the held-out evaluation in `results/metrics.json`.
 
 ### 4. Run
 
