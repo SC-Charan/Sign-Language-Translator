@@ -440,19 +440,27 @@ class App(ctk.CTk):
                      text_color=C.TEXT_LO).pack(anchor="w", padx=18)
         self.sug_strip = ctk.CTkFrame(tc, fg_color="transparent", height=26)
         self.sug_strip.pack(fill="x", padx=14, pady=(2, 2))
+        ctk.CTkLabel(
+            self.sug_strip, text="Sign letters to see word suggestions",
+            font=("Inter", 10), text_color=C.TEXT_LO,
+        ).pack(side="left", padx=4)
 
         ctk.CTkLabel(tc, text="RECENT SIGNS", font=("Consolas", 10, "bold"),
                      text_color=C.TEXT_LO).pack(anchor="w", padx=18)
         self.hist_strip = ctk.CTkFrame(tc, fg_color="transparent", height=26)
         self.hist_strip.pack(fill="x", padx=14, pady=(2, 4))
+        ctk.CTkLabel(
+            self.hist_strip, text="Committed letters appear here",
+            font=("Inter", 10), text_color=C.TEXT_LO,
+        ).pack(side="left", padx=4)
 
         self.textbox = ctk.CTkTextbox(
             tc, font=("Inter", 20, "bold"), fg_color=C.BG_INPUT,
             text_color=C.ACCENT, corner_radius=12, border_width=1,
-            border_color=C.BG_BORDER, wrap="word", height=68,
+            border_color=C.BG_BORDER, wrap="word", height=48,
             scrollbar_button_color=C.BG_BORDER,
         )
-        self.textbox.pack(fill="both", expand=True, padx=14, pady=(0, 6))
+        self.textbox.pack(fill="both", expand=True, padx=14, pady=(0, 4))
 
         br = ctk.CTkFrame(tc, fg_color="transparent")
         br.pack(fill="x", padx=14, pady=(0, 4))
@@ -473,10 +481,10 @@ class App(ctk.CTk):
 
         self.shortcut_hint = ctk.CTkLabel(
             tc,
-            text="Shortcuts: Space = space · Backspace = delete · Enter = speak · Tab = copy · Esc = clear",
+            text="Shortcuts: Space · Backspace · Enter (Speak) · Tab (Copy) · Esc (Clear)",
             font=("Consolas", 10), text_color=C.TEXT_MID,
         )
-        self.shortcut_hint.pack(anchor="w", padx=16, pady=(0, 8))
+        self.shortcut_hint.pack(anchor="w", padx=18, pady=(0, 8))
 
     # ════════════════════════════════════════════════════════════
     #  VIEW 2: PRACTICE MODE PANEL
