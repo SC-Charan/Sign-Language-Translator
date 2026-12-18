@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  NUM_HANDS,
   applyBufferAction,
   formatConfidenceTier,
   formatErrorMessage,
+  getHandCountLabel,
   getWordSuggestions,
   handleShortcutKey,
   isSecureCameraContext,
@@ -52,4 +54,14 @@ test("getWordSuggestions and formatConfidenceTier return accessible labels", () 
   assert.equal(formatConfidenceTier(0.85, true).label, "High");
   assert.equal(formatConfidenceTier(0.6, true).label, "Medium");
   assert.equal(formatConfidenceTier(0.4, true).label, "Low confidence");
+});
+
+test("two-hand tracking is enabled and labels match hand count", () => {
+  assert.equal(NUM_HANDS, 2);
+  assert.equal(getHandCountLabel(0).badge, "No hand");
+  assert.equal(getHandCountLabel(0).status, "HAND: NONE");
+  assert.equal(getHandCountLabel(1).badge, "1 hand detected");
+  assert.equal(getHandCountLabel(1).status, "HAND: 1");
+  assert.equal(getHandCountLabel(2).badge, "2 hands detected");
+  assert.equal(getHandCountLabel(2).status, "HAND: 2");
 });

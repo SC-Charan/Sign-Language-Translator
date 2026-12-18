@@ -157,6 +157,10 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - `web/` size: `8,296,536` bytes (`7.91 MB`, < 10 MB). External URLs in `web/` HTML/CSS/JS are only credit links (`github.com`, `mediapipe.dev`, `huggingface.co`) and the pinned MediaPipe CDN in `web/js/app.js`.
 - Note on `390x844` screenshots: headless Chrome on Windows enforced a ~500px minimum outer window width, cropping the right edge of the `390px` PNG. True phone rendering remains **UNVERIFIED** on a real device.
 
+## Two-Hand Tracking & UX Polish
+- Set `NUM_HANDS = 2` in `web/js/app.js` (matching desktop `backend.py`), draw skeleton overlays for all detected hands, and added `getHandCountLabel()` (`No hand`, `1 hand detected`, `2 hands detected`).
+- Compacted hero spacing so the Live Camera, Active Sign, and Translation workspace sit immediately above the fold on desktop, added `ASL guide` quick-jump button, and added a subtle scale pulse on letter commit (`prefers-reduced-motion` safe).
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.

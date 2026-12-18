@@ -9,6 +9,13 @@ import { ASL_HINTS, Debouncer } from "./debouncer.js";
 const MEDIAPIPE_VERSION = "0.10.14";
 const MEDIAPIPE_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
 export const USE_TRUE_ASPECT = false;
+export const NUM_HANDS = 2;
+
+export function getHandCountLabel(handCount) {
+  if (handCount >= 2) return { badge: `${handCount} hands detected`, status: `HAND: ${handCount}`, cls: "chip chip-success" };
+  if (handCount === 1) return { badge: "1 hand detected", status: "HAND: 1", cls: "chip chip-success" };
+  return { badge: "No hand", status: "HAND: NONE", cls: "chip" };
+}
 
 export function getInferenceDimensions(videoWidth, videoHeight, useTrueAspect = USE_TRUE_ASPECT) {
   return useTrueAspect ? [videoWidth, videoHeight] : [1, 1];
@@ -359,13 +366,13 @@ async function initApp() {
         handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
           baseOptions: { modelAssetPath: "./model/hand_landmarker.task", delegate: "GPU" },
           runningMode: "VIDEO",
-          numHands: 1,
+          numHands: NUM_HANDS,
         });
       } catch {
         handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
           baseOptions: { modelAssetPath: "./model/hand_landmarker.task", delegate: "CPU" },
           runningMode: "VIDEO",
-          numHands: 1,
+          numHands: NUM_HANDS,
         });
       }
     } catch (err) {
@@ -426,11 +433,13 @@ async function initApp() {
 
         ctx.clearRect(0, 0, w, h);
         const res = handLandmarker.detectForVideo(els.video, nowMs);
-        const handPresent = Boolean(res.landmarks && res.landmarks.length > 0);
+        const handCount = res.landmarks ? res.landmarks.length : 0;
+        const handPresent = handCount > 0;
+        const handLabel = getHandCountLabel(handCount);
         els.noHand.classList.toggle("hidden", handPresent);
-        els.handBadge.textContent = handPresent ? "Hand detected" : "No hand";
-        els.handBadge.className = `chip ${handPresent ? "chip-success" : ""}`;
-        els.sbHand.textContent = handPresent ? "HAND: YES" : "HAND: NONE";
+        els.handBadge.textContent = handLabel.badge;
+        els.handBadge.className = handLabel.cls;
+        els.sbHand.textContent = handLabel.status;
 
         let predChar = null;
         let predConf = 0;
@@ -446,7 +455,9 @@ async function initApp() {
           predChar = pred.char;
           predConf = pred.conf;
           top3 = pred.top3;
-          drawSkeleton(ctx, lm, w, h, mirror, predConf);
+          for (let hIdx = 0; hIdx < res.landmarks.length; hIdx++) {
+            drawSkeleton(ctx, res.landmarks[hIdx], w, h, mirror, predConf);
+          }
         } else if (
           els.autospaceChk.checked &&
           els.textBuffer.value &&
@@ -480,6 +491,9 @@ async function initApp() {
         if (deb.committedChar) {
           els.textBuffer.value = applyBufferAction(els.textBuffer.value, "append", deb.committedChar);
           updateBufferStats();
+          els.letterDisplay.classList.remove("is-committed");
+          void els.letterDisplay.offsetWidth;
+          els.letterDisplay.classList.add("is-committed");
         }
       }
 
