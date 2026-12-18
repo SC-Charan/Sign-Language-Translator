@@ -145,14 +145,41 @@ class TTS:
         threading.Thread(target=_run, daemon=True).start()
 
 
+class LandmarkSmoother:
+    """Optional exponential moving average over 21 (x, y) landmarks; resets on missing hand."""
+
+    def __init__(self, alpha: float = 0.45, enabled: bool = True):
+        self.alpha = float(alpha)
+        self.enabled = bool(enabled)
+        self._prev = None
+
+    def reset(self):
+        self._prev = None
+
+    def smooth(self, landmarks):
+        if not self.enabled or not landmarks:
+            self._prev = None
+            return landmarks
+        pts = np.array([(l.x, l.y) for l in landmarks], dtype=np.float32)
+        if self._prev is None or self._prev.shape != pts.shape:
+            self._prev = pts
+        else:
+            self._prev = self.alpha * pts + (1.0 - self.alpha) * self._prev
+        return [type("_Pt", (), {"x": float(x), "y": float(y)})() for x, y in self._prev]
+
+
 class SignEngine:
     """70-Feature Biomechanical Pose Classifier + Skeleton Renderer."""
-    def __init__(self, model_path: str, task_path: str):
+    SMOOTH_LANDMARKS = False
+
+    def __init__(self, model_path: str, task_path: str, smooth_landmarks: bool = None):
         self.model_path = model_path
         self.task_path = task_path
         self.model = self._load_model()
         self.detector = self._init_detector()
         self.ready = bool(self.model and self.detector)
+        use_smooth = self.SMOOTH_LANDMARKS if smooth_landmarks is None else smooth_landmarks
+        self.smoother = LandmarkSmoother(alpha=0.45, enabled=use_smooth)
 
     def _load_model(self):
         if not os.path.exists(self.model_path):
@@ -193,9 +220,10 @@ class SignEngine:
         lat = (time.perf_counter() - t0) * 1000.0
 
         if not res.hand_landmarks:
+            self.smoother.reset()
             return None, 0.0, [], None, lat, None
 
-        hand = res.hand_landmarks[0]
+        hand = self.smoother.smooth(res.hand_landmarks[0])
         features = extract_biomechanical_features(hand, frame_w=w, frame_h=h, mirror=False)
 
         xs = [int(l.x * w) for l in hand]

@@ -54,6 +54,14 @@ Part 8: Replaced startup `load_asl_poses()` bare except, added `open_camera()` +
 - Winner `MLPClassifier(128,64)+StandardScaler` saved to `model_v2.p` and exported to `web/model/model.json` (plain-JS forward pass fallback since `skl2onnx`/`onnx`/`torch` are not installed). Provenance recorded in `results/metrics_v2.json`.
 - `tests/test_model_export.py` verified 100% class agreement and `<1e-4` probability difference on 500 random `data.pickle` samples.
 
+## Part 16: Perturbation Robustness & Landmark Smoothing (`backend.py`, `tests/test_robustness.py`)
+- Added flag-controlled `LandmarkSmoother(alpha=0.45, enabled=False)` (`SignEngine.SMOOTH_LANDMARKS = False` default preserves legacy behavior; resets when hand disappears).
+- Synthetic perturbation results on 100 random `data.pickle` samples (`model_v2.p`):
+  - `jitter_1pct`: raw `69.8/70` features, `1/100` pred flips | EMA smooth `69.7/70` features, `1/100` pred flips
+  - `jitter_3pct`: raw `70.0/70` features, `4/100` pred flips | EMA smooth `69.9/70` features, `1/100` pred flips
+  - `rotate_15deg`: raw `40.0/70` features, `0/100` pred flips | EMA smooth `40.0/70` features, `0/100` pred flips
+  - `scale_0.7x` & `scale_1.4x`: `0.0/70` features, `0/100` pred flips (both)
+
 ## Agent Rules (Read at the start of every new chat)
 - Make small changes, one task at a time.
 - Explain what you changed.
