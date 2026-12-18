@@ -7,9 +7,12 @@ import os
 import json
 import time
 import pickle
+import logging
 import threading
 import subprocess
 from collections import deque, Counter
+
+logger = logging.getLogger(__name__)
 
 import cv2
 import numpy as np
@@ -152,7 +155,8 @@ class SignEngine:
         try:
             with open(self.model_path, "rb") as f:
                 return pickle.load(f).get("model")
-        except Exception:
+        except (OSError, pickle.UnpicklingError, EOFError, AttributeError) as exc:
+            logger.error("Failed to load model %s: %s", self.model_path, exc)
             return None
 
     def _init_detector(self):
@@ -167,7 +171,8 @@ class SignEngine:
                 min_hand_presence_confidence=0.25,
             )
             return mpv.HandLandmarker.create_from_options(opts)
-        except Exception:
+        except (OSError, RuntimeError, ValueError, ImportError) as exc:
+            logger.error("Failed to initialize hand landmarker %s: %s", self.task_path, exc)
             return None
 
     def infer(self, frame: np.ndarray):

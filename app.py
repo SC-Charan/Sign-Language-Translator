@@ -16,6 +16,7 @@ from datetime import timedelta
 
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
 logging.getLogger("absl").setLevel(logging.ERROR)
+logger = logging.getLogger(__name__)
 
 import cv2
 import customtkinter as ctk
@@ -66,6 +67,16 @@ class C:
 
     MODEL_PATH = os.path.join(BASE_DIR, "model.p")
     TASK_PATH  = os.path.join(BASE_DIR, "hand_landmarker.task")
+
+
+def check_startup_requirements(engine, model_path: str, task_path: str) -> str:
+    """Return a clear user-facing error message if model or landmarker is missing."""
+    issues = []
+    if not os.path.exists(model_path) or getattr(engine, "model", None) is None:
+        issues.append("model.p is missing or unreadable (run 'python train_model.py' to generate it)")
+    if not os.path.exists(task_path) or getattr(engine, "detector", None) is None:
+        issues.append("hand_landmarker.task is missing or unreadable (restore it to the project root)")
+    return " | ".join(issues)
 
 
 class App(ctk.CTk):
@@ -181,6 +192,11 @@ class App(ctk.CTk):
         self.nav_status.pack(side="right", padx=22)
 
         ctk.CTkFrame(self, fg_color=C.BG_BORDER, height=1, corner_radius=0).pack(fill="x")
+
+        self.error_banner = ctk.CTkLabel(
+            self, text="", fg_color="#7f1d1d", text_color="#fecaca",
+            font=("Inter", 12, "bold"), height=34, corner_radius=0,
+        )
 
         # Body container
         self.body = ctk.CTkFrame(self, fg_color="transparent")
@@ -857,13 +873,26 @@ class App(ctk.CTk):
     # ════════════════════════════════════════════════════════════
     #  CAMERA & INFERENCE LOOP
     # ════════════════════════════════════════════════════════════
+    def _show_error_banner(self, msg: str):
+        logger.error(msg)
+        self.error_banner.configure(text=f"⚠  {msg}")
+        self.error_banner.pack(fill="x", before=self.body)
+
     def _start(self):
         if self.running:
+            return
+        startup_err = check_startup_requirements(self.engine, C.MODEL_PATH, C.TASK_PATH)
+        if startup_err:
+            self._show_error_banner(startup_err)
+            self.nav_status.configure(text="● ENGINE ERROR", text_color=C.RED)
             return
         self.cap = cv2.VideoCapture(self.cam_idx, cv2.CAP_DSHOW)
         if not self.cap.isOpened():
             self.cap = cv2.VideoCapture(self.cam_idx)
         if not self.cap.isOpened():
+            self._show_error_banner(
+                "Webcam not found or busy — connect a camera, close other apps using it, or click SWITCH CAM."
+            )
             self.nav_status.configure(text="● CAM ERROR", text_color=C.RED)
             return
         for _ in range(3):
@@ -880,8 +909,8 @@ class App(ctk.CTk):
             if aid is not None:
                 try:
                     self.after_cancel(aid)
-                except Exception:
-                    pass
+                except tk.TclError as exc:
+                    logger.debug("after_cancel ignored: %s", exc)
         self._timer_id = None
         self._ui_id = None
         if self.cap:
@@ -968,7 +997,8 @@ class App(ctk.CTk):
                     except queue.Empty:
                         pass
                 self.fq.put((disp, char, conf, top3, lat, bool(landmarks)))
-            except Exception:
+            except (cv2.error, RuntimeError, ValueError) as exc:
+                logger.warning("Worker frame error: %s", exc)
                 continue
 
     def _ui_loop(self):
