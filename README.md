@@ -131,7 +131,7 @@ python -m unittest
 
 ### 6. Browser / Web Version (`web/`)
 
-A zero-build, 100% client-side static web version lives in `web/` (webcam via `getUserMedia`, MediaPipe `HandLandmarker` via pinned CDN, plain-JS `MLPClassifier(128,64)` from `web/model/model.json` exported from `model_v4.p`, and Web Speech API TTS — video never leaves your device).
+A zero-build, 100% client-side static web version lives in `web/` (webcam via `getUserMedia`, MediaPipe `HandLandmarker` loaded from a pinned CDN, plain-JS `MLPClassifier(128,64)` from `web/model/model.json` exported from `model_v4.p`, and Web Speech API TTS — **video itself is processed locally** and never leaves your device).
 
 - Run JS parity & logic tests:
   ```bash
@@ -143,10 +143,12 @@ A zero-build, 100% client-side static web version lives in `web/` (webcam via `g
 
 ## 📊 Model Performance
 
+> **Realistic Estimate for Unseen People:** On the independent external dataset (`sid220/asl-now-fingerspelling`), the desktop `model.p` achieves **73.69%** cross-dataset accuracy (`results/external_eval.json`). Because `data.pickle` has no signer IDs, this cross-dataset score is the realistic estimate for unseen people.
+
 | Metric | Value |
 |:---|:---|
-| **Desktop Model (`model.p`)** | ExtraTreesClassifier (120 trees) · **98.81%** held-out accuracy (Macro F1: **98.80%**) |
-| **Compact Web Model (`model_v4.p` / `web/model/model.json`)** | MLPClassifier (128, 64) + StandardScaler · **99.00%** orig / **96.53%** external held-out at 1:1 (worst-ratio **94.13%**, **396.0 KB**) |
+| **Desktop Model (`model.p`)** | ExtraTreesClassifier (120 trees) · **73.69%** cross-dataset accuracy (unseen external data); **98.81%** held-out on the original dataset only (Macro F1: **98.80%**) |
+| **Compact Web Model (`model_v4.p` / `web/model/model.json`)** | MLPClassifier (128, 64) + StandardScaler · **99.00%** held-out on the original dataset only; **96.53%** on the external 20% split (trained on 80% of the same external dataset it was tested on, so likely optimistic; no signer IDs exist to separate people; worst-ratio **94.13%**, **396.0 KB**) |
 | **Feature Dimensions** | 70 biomechanical invariants (`1:1` inference geometry, `USE_TRUE_ASPECT = False`) |
 | **Dataset** | 24,000 raw samples (split 85/15: 20,400 train → 40,800/61,200 augmented train; 3,600 unaugmented held-out test) |
 | **Classes** | 24 ASL letters (A–Y, excluding dynamic J & Z) |
@@ -198,13 +200,16 @@ python train_model.py
 
 ---
 
+## 🙏 Credits
+
+- **External Dataset**: Landmark samples for cross-dataset evaluation and web adaptation are from [sid220/asl-now-fingerspelling](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (MIT License).
+- **Libraries**: [MediaPipe](https://mediapipe.dev/) · [pyspellchecker](https://github.com/barrust/pyspellchecker) · [OpenCV](https://opencv.org/) · [Scikit-Learn](https://scikit-learn.org/) · [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter)
+
+---
+
 ## 👤 Author
 
 **Charan** · [@SC-Charan](https://github.com/SC-Charan) · **KMEC**
-
-Libraries: [MediaPipe](https://mediapipe.dev/) · [OpenCV](https://opencv.org/) · [Scikit-Learn](https://scikit-learn.org/) · [CustomTkinter](https://github.com/TomSchimansky/CustomTkinter) · [pyspellchecker](https://github.com/barrust/pyspellchecker)
-
-External cross-dataset evaluation & web adaptation uses landmark samples from [sid220/asl-now-fingerspelling](https://huggingface.co/datasets/sid220/asl-now-fingerspelling) (MIT License).
 
 ---
 

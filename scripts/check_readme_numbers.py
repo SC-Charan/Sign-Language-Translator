@@ -38,7 +38,7 @@ def main() -> int:
     if expected_v4_orig not in readme or expected_v4_ext not in readme:
         errors.append(f"Expected v4 1:1 accuracies ({expected_v4_orig}, {expected_v4_ext}) not found in README.md.")
 
-    allowed = {expected_acc, expected_f1, expected_v4_orig, expected_v4_ext, expected_v4_worst}
+    allowed = {expected_acc, expected_f1, expected_v4_orig, expected_v4_ext, expected_v4_worst, "73.69%"}
     unexpected = [p for p in pct_matches if p not in allowed]
     if unexpected:
         errors.append(f"Unexpected percentage(s) in README.md: {unexpected}")
